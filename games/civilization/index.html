@@ -3876,13 +3876,52 @@ window.showGenerationTree = showGenerationTree;
 // ============================================================
 const WORLD_JSON_URL = 'https://raw.githubusercontent.com/Anas68755/purr/main/games/civilization/public/world.json';
 
-async function fetchWorld() {
+// القراءة المباشرة من Supabase (المفتاح publishable عام بطبيعته، والحماية عبر سياسة RLS للقراءة فقط)
+const SB_URL = 'https://pjezfictphwwfogneqpw.supabase.co';
+const SB_KEY = 'sb_publishable_GdsfxxR6cLYUIurwTURYcQ_bY4joz0t';
+const SB_ROW = `${SB_URL}/rest/v1/world_state?id=eq.1`;
+const SB_HEADERS = { apikey: SB_KEY, Accept: 'application/vnd.pgrst.object+json' };
+
+// يجلب العالم: Supabase أولًا، ثم world.json في GitHub كاحتياط إذا فشل
+async function loadWorldData() {
+  try {
+    const res = await fetch(`${SB_ROW}&select=data,last_tick`, { headers: SB_HEADERS, cache: 'no-store' });
+    if (res.ok) {
+      const row = await res.json();
+      if (row && row.data && typeof row.data.year === 'number') {
+        window.__worldSource = 'supabase';
+        return { data: row.data, stamp: String(row.last_tick) };
+      }
+    }
+  } catch (e) { /* ننتقل للاحتياط */ }
   try {
     const res = await fetch(`${WORLD_JSON_URL}?t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) return false;
-    _lastModified = res.headers.get('last-modified') || String(Date.now());
+    if (!res.ok) return null;
     const data = await res.json();
-    if (!data || typeof data.year !== 'number') return false;
+    if (!data || typeof data.year !== 'number') return null;
+    window.__worldSource = 'github-json';
+    return { data, stamp: res.headers.get('last-modified') || String(Date.now()) };
+  } catch (e) { return null; }
+}
+
+// بصمة خفيفة لمعرفة هل تغيّر العالم (بدون تحميل البيانات كاملة)
+async function worldStamp() {
+  try {
+    const res = await fetch(`${SB_ROW}&select=last_tick`, { headers: SB_HEADERS, cache: 'no-store' });
+    if (res.ok) { const row = await res.json(); if (row && row.last_tick) return String(row.last_tick); }
+  } catch (e) { /* احتياط */ }
+  try {
+    const res = await fetch(`${WORLD_JSON_URL}?t=${Date.now()}`, { method: 'HEAD', cache: 'no-store' });
+    return res.headers.get('last-modified');
+  } catch (e) { return null; }
+}
+
+async function fetchWorld() {
+  try {
+    const got = await loadWorldData();
+    if (!got) return false;
+    _lastModified = got.stamp;
+    const data = got.data;
     world = deserializeWorld(data);
     // أعطِ كل NPC موضعًا مرئيًا مبدئيًا
     for (const n of world.npcs) {
@@ -3922,8 +3961,7 @@ async function startViewer() {
   setInterval(async () => {
     if (document.hidden) return;
     try {
-      const res = await fetch(`${WORLD_JSON_URL}?t=${Date.now()}`, { method: 'HEAD', cache: 'no-store' });
-      const lm = res.headers.get('last-modified');
+      const lm = await worldStamp();
       if (lm && lm !== _lastModified) {
         if (await fetchWorld()) renderUI();
       }
