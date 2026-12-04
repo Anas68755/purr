@@ -42,9 +42,19 @@ jobs:
           SUPABASE_URL: ${{ secrets.CIV_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CIV_SUPABASE_SERVICE_ROLE_KEY }}
 
-      - name: Commit world.json
+      # world.json is now only a backup for the page (it reads Supabase directly).
+      # Scheduled runs commit it once a day (00:00-00:14 UTC); manual and push runs always commit.
+      - name: Commit world.json (daily backup)
         working-directory: .
         run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%H)" != "00" ]; then
+            echo "تخطّي: النسخة الاحتياطية تُحفظ مرة يوميًا فقط"
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%M)" -ge 15 ]; then
+            echo "تخطّي: خارج نافذة النسخة الاحتياطية اليومية"
+            exit 0
+          fi
           git config user.name  "civilization-bot"
           git config user.email "bot@users.noreply.github.com"
           git pull --rebase origin ${{ github.ref_name }} || true
@@ -52,6 +62,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "لا تغيير هذه الدورة"
           else
-            git commit -m "🌍 civilization tick [skip ci]"
+            git commit -m "🌍 civilization daily backup [skip ci]"
             git push
           fi
