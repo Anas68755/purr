@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Crown of Tiny Realms</title>
+<style>
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/press-start-2p/index.css');
+:root{--bg:#0e0a16;--panel:#1d1630;--edge:#3b2f5c;--txt:#efe9ff;--gold:#ffd24d;--red:#e8483c;--green:#6be37a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:'Press Start 2P',ui-monospace,Menlo,Consolas,monospace;font-size:10px;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#app{display:flex;flex-direction:column;align-items:center;height:100%;padding:4px;gap:4px}
+#hud{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;background:var(--panel);border:3px solid var(--edge);border-radius:6px;padding:6px 10px;width:100%;max-width:1000px}
+.stat{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.bar{position:relative;width:120px;height:14px;background:#000;border:2px solid #000;outline:2px solid var(--edge)}
+.bar i{position:absolute;left:0;top:0;bottom:0;display:block}
+#hpfill{background:linear-gradient(#ff6b5d,#c9302c)}#xpfill{background:linear-gradient(#8be9fd,#3a8fb0);height:4px;top:auto}
+#hptext{position:absolute;inset:0;text-align:center;font-size:8px;line-height:14px;text-shadow:1px 1px #000}
+.ico{width:18px;height:18px;image-rendering:pixelated}
+.gems{display:flex;gap:3px}.gem{width:14px;height:14px;transform:rotate(45deg) scale(.8);background:#2a2440;border:2px solid #4a4068}
+.gem.on{border-color:#fff}.gems .gem:nth-child(1).on,.gem.on.big:nth-child(1){background:#c77dff}.gems .gem:nth-child(2).on,.gem.on.big:nth-child(2){background:#ffa94d}.gems .gem:nth-child(3).on,.gem.on.big:nth-child(3){background:#6ee7ff}.gems .gem:nth-child(4).on,.gem.on.big:nth-child(4){background:#ffe96b}
+.gem.big{width:34px;height:34px;margin:14px}
+#zone{color:var(--gold)}#obj{color:#bfb2e6;font-size:8px;flex-basis:100%;text-align:center}
+button{font-family:inherit;font-size:10px;background:#3b2f5c;color:var(--txt);border:3px solid #5b4a8c;border-bottom-color:#241b3d;border-right-color:#241b3d;padding:8px 12px;cursor:pointer;border-radius:3px}
+button:hover{background:#4d3f78}button:active{transform:translateY(1px)}
+#stage{position:relative;width:768px;max-width:100%;aspect-ratio:16/11;border:4px solid var(--edge);border-radius:6px;overflow:hidden;background:#000;box-shadow:0 0 0 2px #000}
+#cv{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+#banner{position:absolute;top:14px;left:50%;transform:translate(-50%,-30px);opacity:0;background:rgba(15,10,30,.9);border:3px solid var(--gold);padding:10px 18px;color:var(--gold);font-size:13px;transition:all .4s;pointer-events:none;white-space:nowrap}
+#banner.show{opacity:1;transform:translate(-50%,0)}
+#mini{display:none;position:absolute;right:6px;top:6px;image-rendering:pixelated;border:2px solid var(--edge);opacity:.92;max-width:40%;max-height:55%;pointer-events:none}
+#dialog{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(18,12,34,.96);border:4px solid var(--gold);border-radius:6px;padding:10px 12px;display:none;gap:12px;min-height:96px}
+#dialog.show{display:flex}#dport{width:64px;height:64px;image-rendering:pixelated;background:#2a2048;border:3px solid var(--edge);flex:none}
+#dname{color:var(--gold);margin-bottom:8px;font-size:10px}#dtext{line-height:1.7;font-size:10px}#dhint{position:absolute;right:12px;bottom:6px;color:#8a7fb0;font-size:8px}
+#shop{position:absolute;inset:18px 60px;background:rgba(18,12,34,.97);border:4px solid var(--gold);padding:14px;display:none;flex-direction:column;gap:8px}
+#shop.show{display:flex}#shop h3{margin:0;color:var(--gold);font-size:12px}
+.shopitem{display:grid;grid-template-columns:1.2fr 1.6fr auto;gap:8px;padding:8px;border:2px solid transparent;cursor:pointer;font-size:9px;align-items:center}
+.shopitem.sel{border-color:var(--gold);background:#2a2048}.shopitem span{color:#bfb2e6}.shopitem em{color:var(--gold);font-style:normal}.shopitem.sold{opacity:.45}
+#shopgold{color:var(--green)}#shopnote{color:#bfb2e6;font-size:8px;margin-top:auto}
+#overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(10,6,20,.9)}
+#overlay.show{display:flex}#overlay.red{background:rgba(70,8,8,.82)}
+.title h1{font-size:28px;line-height:1.3;color:var(--gold);text-shadow:4px 4px #5a2d82,-2px -2px #000;margin:0 0 14px}.title h2{color:var(--gold);font-size:16px}
+.title p{line-height:1.8;font-size:10px;margin:8px 20px}.title .sub{color:#bfb2e6}.title .credit{font-size:7px;color:#7c71a0;margin-top:14px}
+.title ul{text-align:left;line-height:1.9;font-size:9px;max-width:620px;margin:10px auto;padding-left:22px}
+.cast{display:flex;gap:10px;justify-content:center;margin:10px 0}.sp{image-rendering:pixelated}.btns{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+#log{width:100%;max-width:1000px;min-height:44px;background:var(--panel);border:3px solid var(--edge);border-radius:6px;padding:6px 10px;font-size:9px;line-height:1.7;color:#cfc6ee}
+#log div:last-child{color:#fff}#log .warn{color:#ff9a6b}#log .good{color:var(--green)}
+#help{font-size:7px;color:#7c71a0;text-align:center}
+#touch{display:none;gap:6px;align-items:center;justify-content:space-between;width:100%;max-width:520px}
+#touch.show{display:flex}.dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,44px);gap:3px}.dpad button{padding:0;font-size:16px}
+.acts{display:grid;grid-template-columns:repeat(2,64px);gap:4px}.acts button{padding:8px 0;font-size:9px}
+@media(max-width:700px){.title h1{font-size:18px}.title ul{font-size:8px}#shop{inset:8px 8px}.shopitem{grid-template-columns:1fr auto}.shopitem span{display:none}#dialog{min-height:84px}#dtext{font-size:9px}}
+</style></head><body>
+<div id="app">
+ <div id="hud">
+  <div class="stat"><span id="lvl">LV 1</span><div class="bar"><i id="hpfill"></i><i id="xpfill" style="width:0"></i><span id="hptext"></span></div></div>
+  <div class="stat" title="Attack">ATK <b id="atk"></b></div><div class="stat" title="Defence">DEF <b id="def"></b></div>
+  <div class="stat" style="color:var(--gold)">G <b id="gold"></b></div>
+  <div class="stat">KEY <b id="keys"></b></div><div class="stat"><button id="bpot" style="padding:3px 6px;font-size:9px">POTION <b id="pots"></b></button></div>
+  <div class="gems" id="gems"><span class="gem"></span><span class="gem"></span><span class="gem"></span><span class="gem"></span></div>
+  <div class="stat"><span id="zone"></span></div>
+  <button id="bmute" style="padding:3px 6px">&#128266;</button>
+  <div id="obj"></div>
+ </div>
+ <div id="stage">
+  <canvas id="cv"></canvas><canvas id="mini"></canvas>
+  <div id="banner"></div>
+  <div id="dialog"><canvas id="dport"></canvas><div><div id="dname"></div><div id="dtext"></div></div><div id="dhint">SPACE &#9660;</div></div>
+  <div id="shop"><h3>PIP'S WARES</h3><div id="shopgold"></div><div id="shoplist"></div><div id="shopnote"></div></div>
+  <div id="overlay"></div>
+ </div>
+ <div id="log"></div>
+ <div id="help">ARROWS/WASD move &middot; SPACE wait &middot; Z undo &middot; R restart room &middot; E potion &middot; M map &middot; N sound</div>
+ <div id="touch">
+  <div class="dpad"><span></span><button data-cmd="U">&#9650;</button><span></span><button data-cmd="L">&#9664;</button><button data-cmd="W">&#9679;</button><button data-cmd="R">&#9654;</button><span></span><button data-cmd="D">&#9660;</button><span></span></div>
+  <div class="acts"><button data-cmd="Z">UNDO</button><button data-cmd="RS">RESET</button><button data-cmd="P">POTION</button><button data-cmd="M">MAP</button></div>
+ </div>
+</div>
+<script>window.IMGDATA=/*IMGDATA*/;</script>
+<script>
+/*SCRIPTS*/
+</script>
+</body></html>
