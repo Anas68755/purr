@@ -291,6 +291,7 @@ function afterTurn() {
   refreshHud();
   if (S.portalTo) {
     const pt = S.portalTo; const p = persist();
+    G.regenPickups(p.taken, pt.to);          // items & chests are back when you enter a room again
     fx.fade = 1; mode = 'busy';
     setTimeout(() => { enterMap(pt.to, pt.at, p, true); mode = 'play'; }, 260);
     return;

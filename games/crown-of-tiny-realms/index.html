@@ -218,7 +218,7 @@ G.newState = function (mapId, persist, arrive) {
     if (pe) { S.p.x = pe.x; S.p.y = pe.y; } else throw new Error(mapId + ': no start');
   }
   // persistent latches
-  (M.latch || []).forEach(ch => { if (S.taken['latch:' + mapId + ':' + ch]) S.latched[ch] = true; });
+  CHS.forEach(ch => { if (S.taken['latch:' + mapId + ':' + ch]) S.latched[ch] = true; });
   updateGates(S, true);
   reveal(S);
   return S;
@@ -232,6 +232,18 @@ G.clone = function (S) {
     plates: S.plates, gates: S.gates, hasBelts: S.hasBelts, arrive: S.arrive, portalTo: S.portalTo,
     dead: S.dead, won: S.won, seen: S.seen.slice(), ev: [],
   };
+};
+
+// Items and chests come back every time the hero walks into a room again.
+// Permanent upgrades (sword, armour), crown shards, doors, enemies and bosses stay gone.
+const REGEN_CH = new Set(['k', 'p', '$', 'h', 'C']);
+G.regenPickups = function (taken, mapId) {
+  const pre = mapId + ':';
+  for (const key of Object.keys(taken)) {
+    if (key.indexOf(pre) !== 0) continue;
+    const m = /^[^:]+:\d+,\d+:(.)$/.exec(key);
+    if (m && REGEN_CH.has(m[1])) delete taken[key];
+  }
 };
 
 G.persistOf = function (S) {
@@ -260,13 +272,21 @@ function channelActive(S, ch) {
   for (const c of caps) if (!c.captured) return false;
   return true;
 }
+function heldByBlocks(S, ch) {
+  const pl = S.plates[ch];
+  for (const [x, y] of pl) { const e = entAt(S, x, y); if (!e || e.t !== 'block') return false; }
+  return true; // (outpost captures are permanent on their own)
+}
 function updateGates(S, silent) {
   const M = G.MAPS[S.map];
   for (const ch of CHS) {
     const gs = S.gates[ch];
     if (!gs.length) continue;
     const act = channelActive(S, ch);
-    if (act && M.latch && M.latch.indexOf(ch) >= 0 && !S.latched[ch]) {
+    // Puzzle gates stay open for good once solved, so the hero can never be locked out/in after
+    // returning to a room. Plates only count when blocks (not the hero or monsters) hold them down,
+    // so stepping on a plate yourself is still not a shortcut.
+    if (act && !S.latched[ch] && ((M.latch && M.latch.indexOf(ch) >= 0) || heldByBlocks(S, ch))) {
       S.latched[ch] = true; S.taken['latch:' + S.map + ':' + ch] = 1;
     }
     let changed = 0;
@@ -448,9 +468,13 @@ function openChest(S, e) {
   if (c.gold) { H.gold += c.gold; parts.push(c.gold + ' gold'); }
   if (c.potions) { H.potions += c.potions; parts.push(c.potions + ' potion' + (c.potions > 1 ? 's' : '')); }
   if (c.keys) { H.keys += c.keys; parts.push(c.keys + ' key' + (c.keys > 1 ? 's' : '')); }
-  if (c.atk) { H.atk += c.atk; parts.push('ATK +' + c.atk); }
-  if (c.def) { H.def += c.def; parts.push('DEF +' + c.def); }
-  if (c.maxhp) { H.maxhp += c.maxhp; H.hp += c.maxhp; parts.push('Max HP +' + c.maxhp); }
+  const statKey = 'stat:' + e.key, firstTime = !S.taken[statKey];   // chests refill, stat boosts do not
+  if (firstTime) {
+    S.taken[statKey] = 1;
+    if (c.atk) { H.atk += c.atk; parts.push('ATK +' + c.atk); }
+    if (c.def) { H.def += c.def; parts.push('DEF +' + c.def); }
+    if (c.maxhp) { H.maxhp += c.maxhp; H.hp += c.maxhp; parts.push('Max HP +' + c.maxhp); }
+  }
   emit(S, { e: 'chest', x: e.x, y: e.y });
   msg(S, 'Chest: ' + (parts.join(', ') || 'dust') + '.');
 }
@@ -1347,6 +1371,7 @@ function afterTurn() {
   refreshHud();
   if (S.portalTo) {
     const pt = S.portalTo; const p = persist();
+    G.regenPickups(p.taken, pt.to);          // items & chests are back when you enter a room again
     fx.fade = 1; mode = 'busy';
     setTimeout(() => { enterMap(pt.to, pt.at, p, true); mode = 'play'; }, 260);
     return;
