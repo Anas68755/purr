@@ -672,7 +672,34 @@ function fit() {
   stage.style.width = w + 'px';
 }
 window.addEventListener('resize', fit);
-if ('ontouchstart' in window || navigator.maxTouchPoints > 0) $('touch').classList.add('show');
+const IS_TOUCH = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+if (IS_TOUCH) $('touch').classList.add('show');
+
+/* ------------------------------------------- fullscreen on the first touch */
+// Browsers only allow fullscreen from a real user gesture, so the first tap on the page
+// (right after opening the link) switches the game to fullscreen and asks for portrait.
+const LOCK_PORTRAIT = true;     // set to false to let the phone rotate freely
+function inFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function enterFullscreen() {
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+  if (!req || inFullscreen()) return Promise.resolve(false);
+  let p; try { p = req.call(el, { navigationUI: 'hide' }); } catch (e) { return Promise.resolve(false); }
+  return Promise.resolve(p).then(() => {
+    if (LOCK_PORTRAIT && screen.orientation && screen.orientation.lock) return screen.orientation.lock('portrait').catch(() => {});
+  }).then(() => true, () => false);
+}
+const FINGER_FIRST = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : IS_TOUCH;   // phones/tablets, not touch laptops
+if (FINGER_FIRST) {
+  const first = () => {
+    window.removeEventListener('touchend', first, true); window.removeEventListener('click', first, true);
+    enterFullscreen().then(() => { fit(); setTimeout(fit, 250); });
+  };
+  window.addEventListener('touchend', first, true);   // touch screens accept fullscreen once the finger lifts
+  window.addEventListener('click', first, true);      // fallback for browsers that only report a click
+}
+document.addEventListener('fullscreenchange', () => setTimeout(fit, 120));
+document.addEventListener('webkitfullscreenchange', () => setTimeout(fit, 120));
 window.__game = { get S() { return S; }, doCmd, enterMap, G, get mode() { return mode; }, newGame, setMode(m) { mode = m; } };
 loadImages(() => { fit(); showTitle(); requestAnimationFrame(frame); setTimeout(fit, 300); });
 })();
