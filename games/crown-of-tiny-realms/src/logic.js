@@ -157,18 +157,6 @@ G.clone = function (S) {
   };
 };
 
-// Items and chests come back every time the hero walks into a room again.
-// Permanent upgrades (sword, armour), crown shards, doors, enemies and bosses stay gone.
-const REGEN_CH = new Set(['k', 'p', '$', 'h', 'C']);
-G.regenPickups = function (taken, mapId) {
-  const pre = mapId + ':';
-  for (const key of Object.keys(taken)) {
-    if (key.indexOf(pre) !== 0) continue;
-    const m = /^[^:]+:\d+,\d+:(.)$/.exec(key);
-    if (m && REGEN_CH.has(m[1])) delete taken[key];
-  }
-};
-
 G.persistOf = function (S) {
   return { hero: Object.assign({}, S.hero), flags: Object.assign({}, S.flags), taken: Object.assign({}, S.taken) };
 };
@@ -391,13 +379,9 @@ function openChest(S, e) {
   if (c.gold) { H.gold += c.gold; parts.push(c.gold + ' gold'); }
   if (c.potions) { H.potions += c.potions; parts.push(c.potions + ' potion' + (c.potions > 1 ? 's' : '')); }
   if (c.keys) { H.keys += c.keys; parts.push(c.keys + ' key' + (c.keys > 1 ? 's' : '')); }
-  const statKey = 'stat:' + e.key, firstTime = !S.taken[statKey];   // chests refill, stat boosts do not
-  if (firstTime) {
-    S.taken[statKey] = 1;
-    if (c.atk) { H.atk += c.atk; parts.push('ATK +' + c.atk); }
-    if (c.def) { H.def += c.def; parts.push('DEF +' + c.def); }
-    if (c.maxhp) { H.maxhp += c.maxhp; H.hp += c.maxhp; parts.push('Max HP +' + c.maxhp); }
-  }
+  if (c.atk) { H.atk += c.atk; parts.push('ATK +' + c.atk); }
+  if (c.def) { H.def += c.def; parts.push('DEF +' + c.def); }
+  if (c.maxhp) { H.maxhp += c.maxhp; H.hp += c.maxhp; parts.push('Max HP +' + c.maxhp); }
   emit(S, { e: 'chest', x: e.x, y: e.y });
   msg(S, 'Chest: ' + (parts.join(', ') || 'dust') + '.');
 }

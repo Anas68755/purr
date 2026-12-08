@@ -33,6 +33,7 @@ button:hover{background:#4d3f78}button:active{transform:translateY(1px)}
 #shop.show{display:flex}#shop h3{margin:0;color:var(--gold);font-size:12px}
 .shopitem{display:grid;grid-template-columns:1.2fr 1.6fr auto;gap:8px;padding:8px;border:2px solid transparent;cursor:pointer;font-size:9px;align-items:center}
 .shopitem.sel{border-color:var(--gold);background:#2a2048}.shopitem span{color:#bfb2e6}.shopitem em{color:var(--gold);font-style:normal}.shopitem.sold{opacity:.45}
+#shopleave{align-self:flex-end;font:inherit;font-size:10px;padding:10px 14px;background:#2a2048;color:#fff;border:3px solid var(--gold);cursor:pointer}#shopleave:active{background:var(--gold);color:#120c22}
 #shopgold{color:var(--green)}#shopnote{color:#bfb2e6;font-size:8px;margin-top:auto}
 #overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(10,6,20,.9)}
 #overlay.show{display:flex}#overlay.red{background:rgba(70,8,8,.82)}
@@ -63,7 +64,7 @@ button:hover{background:#4d3f78}button:active{transform:translateY(1px)}
   <canvas id="cv"></canvas><canvas id="mini"></canvas>
   <div id="banner"></div>
   <div id="dialog"><canvas id="dport"></canvas><div><div id="dname"></div><div id="dtext"></div></div><div id="dhint">SPACE &#9660;</div></div>
-  <div id="shop"><h3>PIP'S WARES</h3><div id="shopgold"></div><div id="shoplist"></div><div id="shopnote"></div></div>
+  <div id="shop"><h3>PIP'S WARES</h3><div id="shopgold"></div><div id="shoplist"></div><div id="shopnote"></div><button id="shopleave" type="button">&#10005; LEAVE SHOP</button></div>
   <div id="overlay"></div>
  </div>
  <div id="log"></div>
@@ -232,18 +233,6 @@ G.clone = function (S) {
     plates: S.plates, gates: S.gates, hasBelts: S.hasBelts, arrive: S.arrive, portalTo: S.portalTo,
     dead: S.dead, won: S.won, seen: S.seen.slice(), ev: [],
   };
-};
-
-// Items and chests come back every time the hero walks into a room again.
-// Permanent upgrades (sword, armour), crown shards, doors, enemies and bosses stay gone.
-const REGEN_CH = new Set(['k', 'p', '$', 'h', 'C']);
-G.regenPickups = function (taken, mapId) {
-  const pre = mapId + ':';
-  for (const key of Object.keys(taken)) {
-    if (key.indexOf(pre) !== 0) continue;
-    const m = /^[^:]+:\d+,\d+:(.)$/.exec(key);
-    if (m && REGEN_CH.has(m[1])) delete taken[key];
-  }
 };
 
 G.persistOf = function (S) {
@@ -468,13 +457,9 @@ function openChest(S, e) {
   if (c.gold) { H.gold += c.gold; parts.push(c.gold + ' gold'); }
   if (c.potions) { H.potions += c.potions; parts.push(c.potions + ' potion' + (c.potions > 1 ? 's' : '')); }
   if (c.keys) { H.keys += c.keys; parts.push(c.keys + ' key' + (c.keys > 1 ? 's' : '')); }
-  const statKey = 'stat:' + e.key, firstTime = !S.taken[statKey];   // chests refill, stat boosts do not
-  if (firstTime) {
-    S.taken[statKey] = 1;
-    if (c.atk) { H.atk += c.atk; parts.push('ATK +' + c.atk); }
-    if (c.def) { H.def += c.def; parts.push('DEF +' + c.def); }
-    if (c.maxhp) { H.maxhp += c.maxhp; H.hp += c.maxhp; parts.push('Max HP +' + c.maxhp); }
-  }
+  if (c.atk) { H.atk += c.atk; parts.push('ATK +' + c.atk); }
+  if (c.def) { H.def += c.def; parts.push('DEF +' + c.def); }
+  if (c.maxhp) { H.maxhp += c.maxhp; H.hp += c.maxhp; parts.push('Max HP +' + c.maxhp); }
   emit(S, { e: 'chest', x: e.x, y: e.y });
   msg(S, 'Chest: ' + (parts.join(', ') || 'dust') + '.');
 }
@@ -1279,13 +1264,15 @@ function renderShop(note) {
     box.appendChild(d);
   });
   $('shopgold').textContent = 'Gold: ' + S.hero.gold + '   Potions: ' + S.hero.potions + '   Keys: ' + S.hero.keys;
-  $('shopnote').textContent = note || '↑↓ choose, Enter buy, Esc leave';
+  $('shopnote').textContent = note || '↑↓ choose, Enter/● buy, Esc/◀ or Leave button to go';
 }
 function buyItem() {
   const it = G.SHOP[shopSel]; const err = G.buy(S, it.id);
   if (err) { renderShop(err); sfx('bump'); } else { sfx('buy'); renderShop('Bought ' + it.name + '!'); refreshHud(); saveGame(); }
 }
-function closeShop() { $('shop').classList.remove('show'); mode = 'play'; }
+function closeShop() { $('shop').classList.remove('show'); mode = 'play'; heldDir = null; }
+function shopMove(d) { shopSel = (shopSel + d + G.SHOP.length) % G.SHOP.length; renderShop(); }
+$('shopleave').onclick = closeShop;
 
 /* ---------------------------------------------------------- overlays */
 function overlay(html, cls) { const o = $('overlay'); o.className = 'show ' + (cls || ''); o.innerHTML = html; }
@@ -1371,7 +1358,6 @@ function afterTurn() {
   refreshHud();
   if (S.portalTo) {
     const pt = S.portalTo; const p = persist();
-    G.regenPickups(p.taken, pt.to);          // items & chests are back when you enter a room again
     fx.fade = 1; mode = 'busy';
     setTimeout(() => { enterMap(pt.to, pt.at, p, true); mode = 'play'; }, 260);
     return;
@@ -1404,7 +1390,7 @@ function handleKey(e) {
     if (k === 'ArrowUp' || k === 'w') shopSel = (shopSel + G.SHOP.length - 1) % G.SHOP.length;
     else if (k === 'ArrowDown' || k === 's') shopSel = (shopSel + 1) % G.SHOP.length;
     else if (k === 'Enter' || k === ' ') { buyItem(); return; }
-    else if (k === 'Escape' || k === 'x') { closeShop(); return; }
+    else if (k === 'Escape' || k === 'x' || k === 'X' || k === 'q' || k === 'Q' || k === 'Backspace') { e.preventDefault(); closeShop(); return; }
     e.preventDefault(); renderShop(); return;
   }
   if (KEYMAP[k]) { e.preventDefault(); if (!e.repeat) { heldDir = KEYMAP[k]; heldTime = 0; tryMove(heldDir, true); } return; }
@@ -1429,7 +1415,12 @@ $('dialog').addEventListener('click', dialogAdvance);
 // touch / buttons
 document.querySelectorAll('[data-cmd]').forEach(b => {
   const c = b.dataset.cmd;
-  const down = ev => { ev.preventDefault(); if (mode === 'dialog') { dialogAdvance(); return; } if (['U', 'D', 'L', 'R'].includes(c)) { heldDir = c; heldTime = 0; tryMove(c, true); } else if (c === 'W') doCmd('W'); else if (c === 'P') doCmd('P'); else if (c === 'Z') doUndo(); else if (c === 'RS') doRestart(); else if (c === 'M') { showMini = !showMini; $('mini').style.display = showMini ? 'block' : 'none'; } };
+  const down = ev => { ev.preventDefault(); if (mode === 'dialog') { dialogAdvance(); return; }
+    if (mode === 'shop') {   // touch controls inside the shop: ▲▼ choose, ● buy, ◀ / UNDO / MAP / RESET leave
+      if (c === 'U') shopMove(-1); else if (c === 'D') shopMove(1); else if (c === 'W') buyItem();
+      else if (c === 'L' || c === 'Z' || c === 'M' || c === 'RS') closeShop();
+      return;
+    } if (['U', 'D', 'L', 'R'].includes(c)) { heldDir = c; heldTime = 0; tryMove(c, true); } else if (c === 'W') doCmd('W'); else if (c === 'P') doCmd('P'); else if (c === 'Z') doUndo(); else if (c === 'RS') doRestart(); else if (c === 'M') { showMini = !showMini; $('mini').style.display = showMini ? 'block' : 'none'; } };
   const up = () => { if (heldDir === c) heldDir = null; };
   b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
 });

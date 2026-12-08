@@ -33,6 +33,7 @@ button:hover{background:#4d3f78}button:active{transform:translateY(1px)}
 #shop.show{display:flex}#shop h3{margin:0;color:var(--gold);font-size:12px}
 .shopitem{display:grid;grid-template-columns:1.2fr 1.6fr auto;gap:8px;padding:8px;border:2px solid transparent;cursor:pointer;font-size:9px;align-items:center}
 .shopitem.sel{border-color:var(--gold);background:#2a2048}.shopitem span{color:#bfb2e6}.shopitem em{color:var(--gold);font-style:normal}.shopitem.sold{opacity:.45}
+#shopleave{align-self:flex-end;font:inherit;font-size:10px;padding:10px 14px;background:#2a2048;color:#fff;border:3px solid var(--gold);cursor:pointer}#shopleave:active{background:var(--gold);color:#120c22}
 #shopgold{color:var(--green)}#shopnote{color:#bfb2e6;font-size:8px;margin-top:auto}
 #overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(10,6,20,.9)}
 #overlay.show{display:flex}#overlay.red{background:rgba(70,8,8,.82)}
@@ -63,7 +64,7 @@ button:hover{background:#4d3f78}button:active{transform:translateY(1px)}
   <canvas id="cv"></canvas><canvas id="mini"></canvas>
   <div id="banner"></div>
   <div id="dialog"><canvas id="dport"></canvas><div><div id="dname"></div><div id="dtext"></div></div><div id="dhint">SPACE &#9660;</div></div>
-  <div id="shop"><h3>PIP'S WARES</h3><div id="shopgold"></div><div id="shoplist"></div><div id="shopnote"></div></div>
+  <div id="shop"><h3>PIP'S WARES</h3><div id="shopgold"></div><div id="shoplist"></div><div id="shopnote"></div><button id="shopleave" type="button">&#10005; LEAVE SHOP</button></div>
   <div id="overlay"></div>
  </div>
  <div id="log"></div>

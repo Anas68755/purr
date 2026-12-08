@@ -199,13 +199,15 @@ function renderShop(note) {
     box.appendChild(d);
   });
   $('shopgold').textContent = 'Gold: ' + S.hero.gold + '   Potions: ' + S.hero.potions + '   Keys: ' + S.hero.keys;
-  $('shopnote').textContent = note || '↑↓ choose, Enter buy, Esc leave';
+  $('shopnote').textContent = note || '↑↓ choose, Enter/● buy, Esc/◀ or Leave button to go';
 }
 function buyItem() {
   const it = G.SHOP[shopSel]; const err = G.buy(S, it.id);
   if (err) { renderShop(err); sfx('bump'); } else { sfx('buy'); renderShop('Bought ' + it.name + '!'); refreshHud(); saveGame(); }
 }
-function closeShop() { $('shop').classList.remove('show'); mode = 'play'; }
+function closeShop() { $('shop').classList.remove('show'); mode = 'play'; heldDir = null; }
+function shopMove(d) { shopSel = (shopSel + d + G.SHOP.length) % G.SHOP.length; renderShop(); }
+$('shopleave').onclick = closeShop;
 
 /* ---------------------------------------------------------- overlays */
 function overlay(html, cls) { const o = $('overlay'); o.className = 'show ' + (cls || ''); o.innerHTML = html; }
@@ -291,7 +293,6 @@ function afterTurn() {
   refreshHud();
   if (S.portalTo) {
     const pt = S.portalTo; const p = persist();
-    G.regenPickups(p.taken, pt.to);          // items & chests are back when you enter a room again
     fx.fade = 1; mode = 'busy';
     setTimeout(() => { enterMap(pt.to, pt.at, p, true); mode = 'play'; }, 260);
     return;
@@ -324,7 +325,7 @@ function handleKey(e) {
     if (k === 'ArrowUp' || k === 'w') shopSel = (shopSel + G.SHOP.length - 1) % G.SHOP.length;
     else if (k === 'ArrowDown' || k === 's') shopSel = (shopSel + 1) % G.SHOP.length;
     else if (k === 'Enter' || k === ' ') { buyItem(); return; }
-    else if (k === 'Escape' || k === 'x') { closeShop(); return; }
+    else if (k === 'Escape' || k === 'x' || k === 'X' || k === 'q' || k === 'Q' || k === 'Backspace') { e.preventDefault(); closeShop(); return; }
     e.preventDefault(); renderShop(); return;
   }
   if (KEYMAP[k]) { e.preventDefault(); if (!e.repeat) { heldDir = KEYMAP[k]; heldTime = 0; tryMove(heldDir, true); } return; }
@@ -349,7 +350,12 @@ $('dialog').addEventListener('click', dialogAdvance);
 // touch / buttons
 document.querySelectorAll('[data-cmd]').forEach(b => {
   const c = b.dataset.cmd;
-  const down = ev => { ev.preventDefault(); if (mode === 'dialog') { dialogAdvance(); return; } if (['U', 'D', 'L', 'R'].includes(c)) { heldDir = c; heldTime = 0; tryMove(c, true); } else if (c === 'W') doCmd('W'); else if (c === 'P') doCmd('P'); else if (c === 'Z') doUndo(); else if (c === 'RS') doRestart(); else if (c === 'M') { showMini = !showMini; $('mini').style.display = showMini ? 'block' : 'none'; } };
+  const down = ev => { ev.preventDefault(); if (mode === 'dialog') { dialogAdvance(); return; }
+    if (mode === 'shop') {   // touch controls inside the shop: ▲▼ choose, ● buy, ◀ / UNDO / MAP / RESET leave
+      if (c === 'U') shopMove(-1); else if (c === 'D') shopMove(1); else if (c === 'W') buyItem();
+      else if (c === 'L' || c === 'Z' || c === 'M' || c === 'RS') closeShop();
+      return;
+    } if (['U', 'D', 'L', 'R'].includes(c)) { heldDir = c; heldTime = 0; tryMove(c, true); } else if (c === 'W') doCmd('W'); else if (c === 'P') doCmd('P'); else if (c === 'Z') doUndo(); else if (c === 'RS') doRestart(); else if (c === 'M') { showMini = !showMini; $('mini').style.display = showMini ? 'block' : 'none'; } };
   const up = () => { if (heldDir === c) heldDir = null; };
   b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
 });
