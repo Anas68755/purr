@@ -1125,13 +1125,16 @@ scene.add(orbGroup);
     label.innerHTML = `<div class="title">${title}</div><div class="desc">${desc}</div>`;
     labelLayer.appendChild(label);
 
-    /* Full circle layout — i = 0 starts at the front */
-    const a    = (i / N) * Math.PI * 2 - Math.PI / 2;
-    const tier = i % 2;
-    const Rr   = 1.85 + tier * 0.25;
+    /* Half-circle layout — a semicircular arc BEHIND the figure (the side
+       facing away from the camera), spread left→right across 180°.
+       Three staggered tiers keep neighbouring orbs from overlapping. */
+    const ARC_SPAN = Math.PI;                       // 180° = half circle
+    const a    = N > 1 ? (i / (N - 1)) * ARC_SPAN : ARC_SPAN / 2;
+    const tier = i % 3;
+    const Rr   = 2.15 + tier * 0.30;
     const hx   = CIRCLE_CX + Math.cos(a) * Rr;
-    const hz   = CIRCLE_CZ + Math.sin(a) * Rr;
-    const hy   = 0.88 + tier * 0.20;
+    const hz   = CIRCLE_CZ + Math.sin(a) * Rr;      // sin(a) >= 0 → back half
+    const hy   = 0.80 + tier * 0.28;
 
     group.position.set(hx, hy, hz);
     group.scale.setScalar(0.0);
