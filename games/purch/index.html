@@ -24,21 +24,27 @@
         <div class="stat-label">Misses</div>
         <div class="stat-value" id="missStat">0</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Speed</div>
-        <div class="stat-value" id="speedStat">1.0x</div>
+      <div class="stat-card" id="comboCard">
+        <div class="stat-label">Combo</div>
+        <div class="stat-value gold" id="comboStat">0</div>
       </div>
     </div>
     <div class="stat-group">
       <div class="stat-card">
+        <div class="stat-label">Speed</div>
+        <div class="stat-value" id="speedStat">1.0x</div>
+      </div>
+      <div class="stat-card">
         <div class="stat-label">Best Catch</div>
         <div class="stat-value gold" id="bestTimeStat">--</div>
       </div>
-      <button class="icon-btn" id="muteBtn" title="Toggle sound">🔊</button>
-      <button class="icon-btn" id="endBtn" title="End hunt">✕</button>
+      <button class="icon-btn" id="muteBtn" title="Toggle sound" aria-label="Toggle sound">🔊</button>
+      <button class="icon-btn" id="endBtn" title="End hunt" aria-label="End hunt">✕</button>
     </div>
   </div>
-  <div class="toast" id="toast"></div>
+
+  <div class="live-timer hidden" id="liveTimer">0.00s</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div id="floatLayer"></div>
 </div>
 
@@ -49,7 +55,9 @@
   <div class="leaderboard" id="startLeaderboard">
     <div class="leaderboard-title">Fastest Catches</div>
     <div id="leaderboardList"><div class="leaderboard-empty">Loading...</div></div>
+    <div class="lifetime" id="lifetimeStat">Lifetime catches: 0</div>
   </div>
+  <div class="hint">Enter / Space to start &nbsp;·&nbsp; Esc to end &nbsp;·&nbsp; M to mute</div>
 </div>
 
 <script src="js/game.js"></script>
