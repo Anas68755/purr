@@ -1,6 +1,5 @@
-
 // `window.storage` is an artifact-only API. Outside it, fall back to localStorage so
-// best time, leaderboard and mute setting actually persist.
+// best time, leaderboard, mute setting, and lifetime catches actually persist.
 if (!window.storage) {
   window.storage = {
     async get(k) { const v = localStorage.getItem('purch:' + k); if (v === null) throw new Error('not found'); return { key: k, value: v }; },
@@ -38,7 +37,7 @@ if (hasFinePointer) {
   document.getElementById('cursor').classList.add('hidden-cursor');
 }
 
-// ---------- Persistent storage helpers (window.storage; falls back gracefully) ----------
+// ---------- Persistent storage helpers ----------
 const StorageAPI = {
   async getBestTime() {
     try {
@@ -66,6 +65,15 @@ const StorageAPI = {
   },
   async setMuted(v) {
     try { await window.storage.set('muted', String(v)); } catch (e) {}
+  },
+  async getLifetimeCatches() {
+    try {
+      const r = await window.storage.get('lifetime-catches');
+      return r ? parseInt(r.value, 10) || 0 : 0;
+    } catch (e) { return 0; }
+  },
+  async setLifetimeCatches(v) {
+    try { await window.storage.set('lifetime-catches', String(v)); } catch (e) {}
   }
 };
 
@@ -168,9 +176,12 @@ canvas.addEventListener('touchend', e => {
 
 // Game State
 let gameState = 'menu';
-let startTime = 0;      // when the current catch-timer started (resets each spawn)
+let startTime = 0;
 let misses = 0;
-let catches = 0;        // total successful catches this run
+let catches = 0;
+let combo = 0;
+let bestCombo = 0;
+let lifetimeCatches = 0;
 let screenShake = 0;
 let hitStop = 0;
 let bestTime = null;
@@ -182,13 +193,17 @@ const startSubtitle = document.getElementById('startSubtitle');
 const startBtn = document.getElementById('startBtn');
 const catchStat = document.getElementById('catchStat');
 const missStat = document.getElementById('missStat');
+const comboStat = document.getElementById('comboStat');
+const comboCard = document.getElementById('comboCard');
 const speedStat = document.getElementById('speedStat');
 const bestTimeStat = document.getElementById('bestTimeStat');
 const floatLayer = document.getElementById('floatLayer');
 const leaderboardList = document.getElementById('leaderboardList');
+const lifetimeStat = document.getElementById('lifetimeStat');
 const muteBtn = document.getElementById('muteBtn');
 const endBtn = document.getElementById('endBtn');
 const toastEl = document.getElementById('toast');
+const liveTimer = document.getElementById('liveTimer');
 
 function renderLeaderboard() {
   if (!leaderboard.length) {
@@ -210,25 +225,30 @@ function showToast(msg) {
 
 // Load persisted state before allowing play
 (async () => {
-  const [bt, lb, muted] = await Promise.all([
+  const [bt, lb, muted, life] = await Promise.all([
     StorageAPI.getBestTime(),
     StorageAPI.getLeaderboard(),
-    StorageAPI.getMuted()
+    StorageAPI.getMuted(),
+    StorageAPI.getLifetimeCatches()
   ]);
   bestTime = bt;
   leaderboard = lb;
+  lifetimeCatches = life || 0;
   if (bestTime) bestTimeStat.textContent = bestTime.toFixed(2) + 's';
+  lifetimeStat.textContent = `Lifetime catches: ${lifetimeCatches}`;
   renderLeaderboard();
   audio.setMuted(muted);
   muteBtn.textContent = muted ? '🔇' : '🔊';
 })();
 
-muteBtn.addEventListener('click', async () => {
+async function toggleMute() {
   const newMuted = !audio.muted;
   audio.setMuted(newMuted);
   muteBtn.textContent = newMuted ? '🔇' : '🔊';
   await StorageAPI.setMuted(newMuted);
-});
+}
+
+muteBtn.addEventListener('click', toggleMute);
 
 startBtn.addEventListener('click', startGame);
 
@@ -241,8 +261,9 @@ document.addEventListener('visibilitychange', () => {
 function endHunt() {
   if (gameState !== 'playing') return;
   gameState = 'menu';
+  liveTimer.classList.add('hidden');
   if (catches > 0) {
-    startSubtitle.textContent = `You caught ${catches} cat${catches === 1 ? '' : 's'} (${misses} miss${misses === 1 ? '' : 'es'}) before calling it. He's already resetting his fur for round two.`;
+    startSubtitle.textContent = `You caught ${catches} cat${catches === 1 ? '' : 's'} (${misses} miss${misses === 1 ? '' : 'es'}) with a best combo of ${bestCombo}. He's already resetting his fur for round two.`;
   } else {
     startSubtitle.textContent = `An elite hunter. He will kite, dodge, and dash away from your cursor (or finger). Wait for him to tire out, then strike. Every catch he respawns a little faster — how long can you keep up?`;
   }
@@ -252,7 +273,16 @@ function endHunt() {
 endBtn.addEventListener('click', endHunt);
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') endHunt();
+  if (e.key === 'Escape') {
+    endHunt();
+  } else if (e.key === 'Enter' || e.key === ' ') {
+    if (gameState === 'menu') {
+      e.preventDefault();
+      startGame();
+    }
+  } else if (e.key.toLowerCase() === 'm') {
+    toggleMute();
+  }
 });
 
 function startGame() {
@@ -262,10 +292,15 @@ function startGame() {
   startTime = performance.now();
   misses = 0;
   catches = 0;
-  catchStat.textContent = catches;
-  missStat.textContent = misses;
+  combo = 0;
+  bestCombo = 0;
+  catchStat.textContent = '0';
+  missStat.textContent = '0';
+  comboStat.textContent = '0';
   speedStat.textContent = '1.0x';
-  cat.reset(catches);
+  liveTimer.classList.remove('hidden');
+  liveTimer.textContent = '0.00s';
+  cat.reset(0);
 }
 
 // Cat Entity
@@ -273,14 +308,19 @@ class Cat {
   constructor() { this.reset(1); }
 
   reset(catchCount = 0) {
-    // Difficulty scales gently with each catch, capped so it never becomes uncatchable
     this.speedMul = Math.min(1 + catchCount * 0.07, 1.9);
     this.staminaMul = Math.max(1 - catchCount * 0.04, 0.55);
 
-    this.x = W / 2 + (Math.random() > 0.5 ? 200 : -200);
-    this.y = H / 2 + (Math.random() > 0.5 ? 200 : -200);
+    // Spawn away from the player's cursor
+    let attempts = 0;
+    do {
+      this.x = Math.random() * (W - 200) + 100;
+      this.y = Math.random() * (H - 200) + 100;
+      attempts++;
+    } while (Math.hypot(this.x - mouse.x, this.y - mouse.y) < 260 && attempts < 20);
     this.x = Math.max(100, Math.min(W - 100, this.x));
     this.y = Math.max(100, Math.min(H - 100, this.y));
+
     this.vx = 0;
     this.vy = 0;
     this.angle = 0;
@@ -294,6 +334,9 @@ class Cat {
     this.afterimages = [];
     this.dashCool = 3;
     this.dashTime = 0;
+    this.jukeCool = 1.5 + Math.random() * 1.5;
+    this.jukeTime = 0;
+    this.jukeDir = 1;
   }
 
   update(dt) {
@@ -307,7 +350,7 @@ class Cat {
       return;
     }
 
-    // State Machine (Fair logic: backing off resets cat to idle)
+    // State Machine
     if (dist < 450) {
       if (this.state === 'idle') this.state = 'alert';
       if (this.state === 'alert' && dist < 350) this.state = 'run';
@@ -315,7 +358,7 @@ class Cat {
       if (this.state !== 'caught') this.state = 'idle';
     }
 
-    // Dash Logic (speed scaled by level)
+    // Dash Logic
     this.dashCool -= dt;
     if (this.dashTime <= 0 && this.dashCool <= 0 && this.state === 'run' && this.stamina > 40 && dist < 300) {
       this.dashTime = 0.15;
@@ -334,7 +377,27 @@ class Cat {
     }
     if (this.dashTime > 0) this.dashTime -= dt;
 
-    // Stamina Logic (drains faster / recovers slower at higher levels)
+    // Juke Logic — sudden sideways dodge when the player gets close
+    this.jukeCool -= dt;
+    if (this.jukeTime <= 0 && this.jukeCool <= 0 && this.state === 'run' && this.stamina > 30 && dist < 320) {
+      this.jukeTime = 0.18;
+      this.jukeDir = Math.random() < 0.5 ? 1 : -1;
+      this.jukeCool = 1.4 + Math.random() * 1.8;
+      audio.playRun();
+      for(let i=0; i<4; i++) {
+        this.particles.push({
+          type: 'dash',
+          x: this.x + (Math.random() - 0.5) * 10,
+          y: this.y + (Math.random() - 0.5) * 10,
+          vx: (Math.random() - 0.5) * 220,
+          vy: (Math.random() - 0.5) * 220,
+          life: 0.25, maxLife: 0.25
+        });
+      }
+    }
+    if (this.jukeTime > 0) this.jukeTime -= dt;
+
+    // Stamina Logic
     if (this.state === 'run') {
       this.stamina -= dt * (this.dashTime > 0 ? 50 : 18) * (2 - this.staminaMul);
       if (this.stamina <= 0) {
@@ -364,6 +427,13 @@ class Cat {
         fleeY = fleeY * 0.5 + perpY * 0.5 * circleDir;
       }
 
+      // Apply juke steering
+      if (this.jukeTime > 0) {
+        const perpX = -fleeY, perpY = fleeX;
+        fleeX = fleeX * 0.25 + perpX * this.jukeDir * 0.9;
+        fleeY = fleeY * 0.25 + perpY * this.jukeDir * 0.9;
+      }
+
       const wallMargin = 180;
       let wallAvoidX = 0, wallAvoidY = 0;
       if (this.x < wallMargin) wallAvoidX += (wallMargin - this.x) / wallMargin;
@@ -379,6 +449,7 @@ class Cat {
 
       let maxSpeed = (this.state === 'tired' ? 420 : 850) * this.speedMul;
       if (this.dashTime > 0) maxSpeed = 1050 * this.speedMul;
+      if (this.jukeTime > 0) maxSpeed *= 1.15;
       const accel = 4000;
 
       this.vx += steerX * accel * dt;
@@ -392,7 +463,7 @@ class Cat {
 
       this.targetAngle = Math.atan2(this.vy, this.vx);
 
-      if (this.dashTime > 0 || speed > 800) {
+      if (this.dashTime > 0 || this.jukeTime > 0 || speed > 800) {
         this.afterimages.push({x: this.x, y: this.y, angle: this.angle, life: 0.25, maxLife: 0.25});
       }
 
@@ -654,7 +725,7 @@ class Cat {
 
 const cat = new Cat();
 
-// Background starfield (subtle ambience, drawn behind the cat)
+// Background starfield
 const stars = Array.from({ length: 70 }, () => ({
   x: Math.random(), y: Math.random(),
   r: Math.random() * 1.4 + 0.3,
@@ -675,18 +746,36 @@ function handlePointerDown(x, y) {
     const timeTaken = (performance.now() - startTime) / 1000;
 
     catches++;
+    combo++;
+    bestCombo = Math.max(bestCombo, combo);
     catchStat.textContent = catches;
+    comboStat.textContent = combo;
     speedStat.textContent = cat.speedMul.toFixed(2) + 'x';
 
+    // Combo card pulse
+    comboCard.classList.remove('pulse');
+    void comboCard.offsetWidth;
+    comboCard.classList.add('pulse');
+    setTimeout(() => comboCard.classList.remove('pulse'), 350);
+
+    // Lifetime catches
+    lifetimeCatches++;
+    StorageAPI.setLifetimeCatches(lifetimeCatches);
+    lifetimeStat.textContent = `Lifetime catches: ${lifetimeCatches}`;
+
+    // Floating text
     const el = document.createElement('div');
     el.className = 'float-text';
     el.style.left = x + 'px';
     el.style.top = (y - 20) + 'px';
     el.style.color = '#5eead4';
-    el.textContent = `Caught! ${timeTaken.toFixed(2)}s`;
+    let msg = `Caught! ${timeTaken.toFixed(2)}s`;
+    if (combo >= 2) msg += ` 🔥x${combo}`;
+    el.textContent = msg;
     floatLayer.appendChild(el);
     setTimeout(() => el.remove(), 800);
 
+    // Persist best / leaderboard
     (async () => {
       let newBest = false;
       if (!bestTime || timeTaken < bestTime) {
@@ -703,7 +792,8 @@ function handlePointerDown(x, y) {
       if (newBest) showToast('New personal best!');
     })();
 
-    audio.playLevelUp();
+    if ([3, 5, 10].includes(combo)) audio.playLevelUp();
+
     // Let the catch animation play, then set a faster cat loose
     setTimeout(() => {
       if (gameState === 'playing') {
@@ -713,7 +803,10 @@ function handlePointerDown(x, y) {
     }, 650);
   } else {
     misses++;
+    const hadCombo = combo > 0;
+    combo = 0;
     missStat.textContent = misses;
+    comboStat.textContent = '0';
     cat.onMissed();
     audio.playMiss();
     screenShake = 4;
@@ -723,7 +816,7 @@ function handlePointerDown(x, y) {
     el.style.left = x + 'px';
     el.style.top = (y - 20) + 'px';
     el.style.color = '#ff4d4d';
-    el.textContent = 'Miss!';
+    el.textContent = hadCombo ? 'Miss! Combo lost' : 'Miss!';
     floatLayer.appendChild(el);
     setTimeout(() => el.remove(), 800);
   }
@@ -781,6 +874,10 @@ function loop(now) {
 
   if (gameState === 'playing') {
     cat.update(dt);
+    liveTimer.textContent = ((now - startTime) / 1000).toFixed(2) + 's';
+    liveTimer.classList.remove('hidden');
+  } else {
+    liveTimer.classList.add('hidden');
   }
 
   cat.draw(ctx);
