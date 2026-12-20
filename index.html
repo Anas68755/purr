@@ -94,6 +94,7 @@ import { OutputPass }      from 'three/addons/postprocessing/OutputPass.js';
    ═══════════════════════════════════════════════════════════════════════ */
 const ORBS = [
   ["Truth or Dare", "🔥", "330+ EN · 300+ AR prompts · party", "games/truda/index"],
+  ["Chalky", "", "Chalk Stickman · ارمه شده علقه · Casual", "chalky"],
   ["Chess Cards", "♟️", "Chess game · Smart bot · Special cards","games/chard/index"],
   ["Horror game", "👹", "ominous corridor","games/horror/index"],
   ["Void Breaker", "🚀", "destroy them · upgrade yourself · never stop","games/voidbreaker/index"],
@@ -998,23 +999,87 @@ scene.add(dust);
 
 const labelLayer = document.getElementById('orb-labels');
 
-function makeEmojiTexture(emoji) {
+/* ═══ 10a. ICON SOURCE DETECTION ════════════════════════════════
+   The 2nd field of an ORBS entry can now be:
+     • emoji            "🔥"
+     • local file       "icons/sword.png"   (relative to the HTML page)
+     • absolute path    "/assets/x.png"
+     • full URL         "https://…/x.png"
+     • data URI         "data:image/png;base64,…"
+     • empty string     ""  → uses the first letter of the title
+   ═══════════════════════════════════════════════════════════════ */
+
+function isImageSrc(s) {
+  if (!s || typeof s !== 'string') return false;
+  const str = s.trim();
+  if (!str) return false;
+  if (/^data:image\//i.test(str))                          return true; // inline data URI
+  if (/^(https?:)?\/\//i.test(str))                        return true; // absolute URL
+  if (/^(\/|\.{1,2}\/)/.test(str))                         return true; // root / relative path
+  if (/\.(png|jpe?g|gif|webp|svg|avif|bmp|ico)(\?[^#]*)?(#.*)?$/i.test(str)) return true;
+  return false;
+}
+
+function makeIconTexture(icon, fallbackChar) {
   const S = 128;
   const c = document.createElement('canvas');
   c.width = c.height = S;
   const ctx = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+
+  const drawFallback = () => {
+    ctx.clearRect(0, 0, S, S);
+    ctx.font = `bold ${S * 0.55}px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(220, 235, 255, 0.92)';
+    ctx.fillText((fallbackChar || '?').toUpperCase(), S / 2, S / 2 + S * 0.02);
+    tex.needsUpdate = true;
+  };
+
+  /* Empty → fallback letter */
+  if (!icon || typeof icon !== 'string' || !icon.trim()) {
+    drawFallback();
+    return tex;
+  }
+
+  /* Image path / URL / data-URI */
+  if (isImageSrc(icon)) {
+    const img = new Image();
+
+    // Request CORS only for genuinely cross-origin http(s) URLs.
+    // Same-origin and data: URIs stay clean.
+    let crossOrigin = false;
+    try {
+      const u = new URL(icon, location.href);
+      crossOrigin = u.origin !== location.origin && u.origin !== 'null';
+    } catch (_) { /* relative path */ }
+    if (crossOrigin) img.crossOrigin = 'anonymous';
+
+    img.onload = () => {
+      ctx.clearRect(0, 0, S, S);
+      const scale = Math.min(S / img.width, S / img.height);   // "contain" fit
+      const w = img.width * scale, h = img.height * scale;
+      ctx.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+      tex.needsUpdate = true;
+    };
+    img.onerror = drawFallback;        // broken link → title letter, never a blank orb
+    img.src = icon;
+    return tex;
+  }
+
+  /* Emoji (or any plain text) — px-icons.js still gets its chance to swap in pixels */
   const paint = () => {
     ctx.clearRect(0, 0, S, S);
     ctx.font = `${S * 0.72}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(emoji, S / 2, S / 2 + S * 0.04);   // px-icons.js turns mapped emoji into pixel icons here
+    ctx.fillText(icon, S / 2, S / 2 + S * 0.04);
   };
   paint();
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  if (window.PX) PX.ready(() => { paint(); tex.needsUpdate = true; });   // atlas arrives after the first paint
+  if (window.PX) PX.ready(() => { paint(); tex.needsUpdate = true; });
   return tex;
 }
 
@@ -1117,11 +1182,15 @@ scene.add(orbGroup);
     glowSprite.renderOrder = 9;
     group.add(glowSprite);
 
+    const fallbackChar = (title.match(/[A-Za-z\u0600-\u06FF0-9]/) || ['?'])[0];
+    const iconTex      = makeIconTexture(emoji, fallbackChar);
+    const iconScale    = isImageSrc(emoji) ? 0.28 : 0.24;   // images look a touch smaller
+
     const emojiSprite = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: makeEmojiTexture(emoji),
+      map: iconTex,
       transparent: true, depthWrite: false, depthTest: true
     }));
-    emojiSprite.scale.set(0.24, 0.24, 1);
+    emojiSprite.scale.set(iconScale, iconScale, 1);
     emojiSprite.renderOrder = 11;
     group.add(emojiSprite);
 
