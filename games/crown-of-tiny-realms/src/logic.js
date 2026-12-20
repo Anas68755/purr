@@ -35,7 +35,8 @@ function dist(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
 
 /* ------------------------------------------------------------ state setup */
 G.newHero = function () {
-  return { hp: 30, maxhp: 30, atk: 5, def: 1, lvl: 1, xp: 0, gold: 10, keys: 0, potions: 1 };
+  return { hp: 30, maxhp: 30, atk: 5, def: 1, lvl: 1, xp: 0, gold: 10, keys: 0, potions: 1,
+           equip: { weapon: null, armor: null, charm: null }, bag: [], up: {}, gb: {} };
 };
 
 G.xpNeed = function (lvl) { return 8 + 6 * lvl; };
@@ -48,7 +49,7 @@ G.newState = function (mapId, persist, arrive) {
   const S = {
     map: mapId, w, h, terr: [], ents: [], nextId: 1, turn: 0,
     p: { x: 1, y: 1, dir: 'D' },
-    hero: persist && persist.hero ? Object.assign({}, persist.hero) : G.newHero(),
+    hero: persist && persist.hero ? cloneHero(persist.hero) : G.newHero(),
     flags: persist && persist.flags ? Object.assign({}, persist.flags) : {},
     taken: persist && persist.taken ? Object.assign({}, persist.taken) : {},
     latched: {}, plates: { a: [], b: [], c: [], d: [] }, gates: { a: [], b: [], c: [], d: [] },
@@ -150,7 +151,7 @@ G.newState = function (mapId, persist, arrive) {
 G.clone = function (S) {
   return {
     map: S.map, w: S.w, h: S.h, terr: S.terr.slice(), ents: S.ents.map(e => Object.assign({}, e)),
-    nextId: S.nextId, turn: S.turn, p: Object.assign({}, S.p), hero: Object.assign({}, S.hero),
+    nextId: S.nextId, turn: S.turn, p: Object.assign({}, S.p), hero: cloneHero(S.hero),
     flags: Object.assign({}, S.flags), taken: Object.assign({}, S.taken), latched: Object.assign({}, S.latched),
     plates: S.plates, gates: S.gates, hasBelts: S.hasBelts, arrive: S.arrive, portalTo: S.portalTo,
     dead: S.dead, won: S.won, seen: S.seen.slice(), ev: [],
@@ -158,7 +159,7 @@ G.clone = function (S) {
 };
 
 G.persistOf = function (S) {
-  return { hero: Object.assign({}, S.hero), flags: Object.assign({}, S.flags), taken: Object.assign({}, S.taken) };
+  return { hero: cloneHero(S.hero), flags: Object.assign({}, S.flags), taken: Object.assign({}, S.taken) };
 };
 
 function reveal(S) {
@@ -248,6 +249,114 @@ function pushBlock(S, b, dir) {
   return true;
 }
 
+
+/* ------------------------------------------------------------------ gear */
+// slot: weapon | armor | charm.  tier 0-3 drives the forge price and the rarity colour.
+// stats: atk/def/maxhp.  perks: goldfind & xp (fractions), lifesteal (hp per kill), thorns (dmg to melee attackers), regen (hp every 8 turns)
+// icon = name in games/_shared/px-icons (pixel icon pack)
+G.GEAR = {
+  bone_club:     { slot: 'weapon', name: 'Bone Club',      icon: 'bone',          tier: 0, atk: 1, price: 20 },
+  hunter_knife:  { slot: 'weapon', name: 'Hunter Knife',   icon: 'normal.knife',  tier: 1, atk: 2, goldfind: 0.15 },
+  steel_sword:   { slot: 'weapon', name: 'Steel Sword',    icon: 'item4',         tier: 1, atk: 3, price: 95 },
+  frost_brand:   { slot: 'weapon', name: 'Frost Brand',    icon: 'ice.sword',     tier: 2, atk: 3, def: 1 },
+  vampire_blade: { slot: 'weapon', name: 'Vampire Blade',  icon: 'bloody.knife',  tier: 2, atk: 3, lifesteal: 2 },
+  flame_sword:   { slot: 'weapon', name: 'Flame Sword',    icon: 'flame.sword',   tier: 3, atk: 6, price: 300 },
+  samurai_sword: { slot: 'weapon', name: 'Samurai Sword',  icon: 'samurai.sword', tier: 3, atk: 5, xp: 0.2 },
+  leather_vest:  { slot: 'armor',  name: 'Leather Vest',   icon: 'item221',       tier: 0, def: 1 },
+  chain_mail:    { slot: 'armor',  name: 'Chainmail',      icon: 'item224',       tier: 1, def: 2 },
+  mage_robe:     { slot: 'armor',  name: 'Mage Robe',      icon: 'mage.robe1',    tier: 1, def: 1, maxhp: 10 },
+  knight_plate:  { slot: 'armor',  name: 'Knight Plate',   icon: 'item222',       tier: 2, def: 4, price: 150 },
+  briar_mail:    { slot: 'armor',  name: 'Briar Mail',     icon: 'item230',       tier: 2, def: 2, thorns: 2 },
+  dragon_scale:  { slot: 'armor',  name: 'Dragon Scale',   icon: 'item223',       tier: 3, def: 6, maxhp: 10 },
+  clover:        { slot: 'charm',  name: 'Lucky Clover',   icon: 'clover',        tier: 1, goldfind: 0.25, price: 45 },
+  fang:          { slot: 'charm',  name: 'Vampire Fang',   icon: 'fang',          tier: 1, lifesteal: 1, price: 80 },
+  golden_ring:   { slot: 'charm',  name: 'Gold Ring',      icon: 'golden.ring',   tier: 1, maxhp: 8, price: 70 },
+  ruby_ring:     { slot: 'charm',  name: 'Ruby Ring',      icon: 'ruby.ring',     tier: 2, atk: 2 },
+  frost_ring:    { slot: 'charm',  name: 'Frost Ring',     icon: 'ice.ring',      tier: 2, def: 2, price: 140 },
+  troll_heart:   { slot: 'charm',  name: 'Troll Heart',    icon: 'real.heart',    tier: 2, regen: 1 },
+  sage_amulet:   { slot: 'charm',  name: 'Sage Amulet',    icon: 'ancient.necklace', tier: 1, xp: 0.25, price: 100 },
+};
+G.GEAR_SLOTS = ['weapon', 'armor', 'charm'];
+G.FORGE_MAX = 3;
+G.ARMORY = Object.keys(G.GEAR).filter(id => G.GEAR[id].price).sort((a, b) => G.GEAR[a].price - G.GEAR[b].price);
+
+function cloneHero(h) {
+  const c = Object.assign({}, h);
+  c.equip = Object.assign({ weapon: null, armor: null, charm: null }, h.equip);
+  c.bag = (h.bag || []).slice();
+  c.up = Object.assign({}, h.up);
+  c.gb = Object.assign({}, h.gb);
+  return c;
+}
+// the +N from the forge adds to the item's main stat
+function gearLevelBonus(g, lvl) {
+  if (!lvl) return {};
+  if (g.slot === 'weapon') return { atk: lvl };
+  if (g.slot === 'armor') return { def: lvl };
+  return g.atk ? { atk: lvl } : g.def ? { def: lvl } : { maxhp: 3 * lvl };
+}
+G.gearBonus = function (H) {
+  const b = { atk: 0, def: 0, maxhp: 0, goldfind: 0, xp: 0, lifesteal: 0, thorns: 0, regen: 0 };
+  for (const slot of G.GEAR_SLOTS) {
+    const id = H.equip && H.equip[slot]; const g = id && G.GEAR[id]; if (!g) continue;
+    const lb = gearLevelBonus(g, (H.up && H.up[id]) || 0);
+    for (const k in b) b[k] += (g[k] || 0) + (lb[k] || 0);
+  }
+  return b;
+};
+// recompute hero stats after the equipment changed (gear bonuses live inside atk/def/maxhp)
+G.applyGear = function (S) {
+  const H = S.hero, old = H.gb || {}, nb = G.gearBonus(H);
+  H.atk += nb.atk - (old.atk || 0); H.def += nb.def - (old.def || 0);
+  const dm = nb.maxhp - (old.maxhp || 0);
+  H.maxhp += dm; H.hp = Math.max(1, Math.min(H.maxhp, H.hp + Math.max(0, dm)));
+  H.gb = nb;
+};
+G.hasGear = (S, id) => S.hero.bag.indexOf(id) >= 0;
+G.addGear = function (S, id, how) {
+  const g = G.GEAR[id]; if (!g) return 'none';
+  if (S.hero.bag.indexOf(id) >= 0) { const gold = 15 + 15 * g.tier; S.hero.gold += gold; msg(S, g.name + ' (duplicate) sold for ' + gold + ' gold.'); return 'dup'; }
+  S.hero.bag.push(id);
+  emit(S, { e: 'gear', id, how: how || 'found' });
+  msg(S, 'You found ' + g.name + '!');
+  const slot = S.hero.equip[g.slot];
+  if (!slot) { S.hero.equip[g.slot] = id; G.applyGear(S); msg(S, g.name + ' equipped.'); }
+  return 'new';
+};
+G.equip = function (S, id) {
+  const g = G.GEAR[id]; if (!g || S.hero.bag.indexOf(id) < 0) return 'You do not own that.';
+  S.hero.equip[g.slot] = id; G.applyGear(S); return null;
+};
+G.unequip = function (S, slot) {
+  if (!S.hero.equip[slot]) return 'Nothing equipped.';
+  S.hero.equip[slot] = null; G.applyGear(S); return null;
+};
+G.canForge = S => S.map === 'village';
+G.forgeCost = function (S, id) {
+  const g = G.GEAR[id], lvl = (S.hero.up && S.hero.up[id]) || 0;
+  return lvl >= G.FORGE_MAX ? 0 : (25 + 20 * g.tier) * (lvl + 1);
+};
+G.forge = function (S, id) {
+  const g = G.GEAR[id]; if (!g || S.hero.bag.indexOf(id) < 0) return 'You do not own that.';
+  if (!G.canForge(S)) return 'Only the village forge can upgrade gear.';
+  const lvl = S.hero.up[id] || 0; if (lvl >= G.FORGE_MAX) return 'Already at +' + G.FORGE_MAX + '.';
+  const c = G.forgeCost(S, id); if (S.hero.gold < c) return 'Need ' + c + ' gold.';
+  S.hero.gold -= c; S.hero.up[id] = lvl + 1; G.applyGear(S);
+  emit(S, { e: 'forge', id, lvl: lvl + 1 });
+  return null;
+};
+G.gearText = function (id, lvl) {
+  const g = G.GEAR[id], lb = gearLevelBonus(g, lvl || 0), p = [];
+  const atk = (g.atk || 0) + (lb.atk || 0), def = (g.def || 0) + (lb.def || 0), hp = (g.maxhp || 0) + (lb.maxhp || 0);
+  if (atk) p.push('ATK +' + atk); if (def) p.push('DEF +' + def); if (hp) p.push('HP +' + hp);
+  if (g.goldfind) p.push('+' + Math.round(g.goldfind * 100) + '% gold');
+  if (g.xp) p.push('+' + Math.round(g.xp * 100) + '% XP');
+  if (g.lifesteal) p.push('heal ' + g.lifesteal + ' per kill');
+  if (g.thorns) p.push('thorns ' + g.thorns);
+  if (g.regen) p.push('regen ' + g.regen + ' / 8 turns');
+  return p.join(' · ');
+};
+
 /* ----------------------------------------------------------------- combat */
 function heroDmgTo(S, K) { return Math.max(1, S.hero.atk - K.def); }
 function enemyDmg(S, K) { return Math.max(1, K.atk - S.hero.def); }
@@ -265,8 +374,13 @@ function killEnemy(S, e) {
   const K = G.ENEMIES[e.k];
   removeEnt(S, e);
   if (!K.respawn) take(S, e);
-  const gold = e.minion ? 0 : K.gold, xp = e.minion ? 0 : K.xp;
+  const gb = S.hero.gb || {};
+  const gold = e.minion ? 0 : Math.round(K.gold * (1 + (gb.goldfind || 0))), xp = e.minion ? 0 : Math.round(K.xp * (1 + (gb.xp || 0)));
   S.hero.gold += gold;
+  if (gb.lifesteal && !e.minion && S.hero.hp > 0) {
+    const h = Math.min(gb.lifesteal, S.hero.maxhp - S.hero.hp);
+    if (h > 0) { S.hero.hp += h; emit(S, { e: 'heal', x: S.p.x, y: S.p.y, v: h }); }
+  }
   emit(S, { e: 'kill', x: e.x, y: e.y, k: e.k, gold, xp, boss: !!K.boss });
   gainXp(S, xp);
   if (K.boss) {
@@ -275,6 +389,7 @@ function killEnemy(S, e) {
     // minions vanish with the boss
     S.ents.filter(m => m.t === 'enemy' && m.minion).forEach(m => { removeEnt(S, m); emit(S, { e: 'kill', x: m.x, y: m.y, k: m.k, gold: 0, xp: 0 }); });
     emit(S, { e: 'boss', k: e.k });
+    if (K.gear) G.addGear(S, K.gear, 'boss');
   } else if (K.drop && !e.minion) {
     S.ents.push({ id: S.nextId++, t: K.drop, x: e.x, y: e.y, key: undefined });
   }
@@ -292,7 +407,12 @@ function attackEnemy(S, e) {
 function hurtHero(S, dmg, from, kind) {
   S.hero.hp -= dmg;
   emit(S, { e: 'hit', x: S.p.x, y: S.p.y, dmg, who: 'hero', from, kind });
-  if (S.hero.hp <= 0) { S.hero.hp = 0; S.dead = true; emit(S, { e: 'dead' }); }
+  if (S.hero.hp <= 0) { S.hero.hp = 0; S.dead = true; emit(S, { e: 'dead' }); return; }
+  const th = S.hero.gb && S.hero.gb.thorns;
+  if (th && kind === 'melee' && from && from.t === 'enemy' && S.ents.indexOf(from) >= 0) {   // briar mail bites back
+    from.hp -= th; emit(S, { e: 'hit', x: from.x, y: from.y, dmg: th, who: 'enemy', k: from.k });
+    if (from.hp <= 0) killEnemy(S, from);
+  }
 }
 
 /* ----------------------------------------------------------- player moves */
@@ -379,6 +499,7 @@ function openChest(S, e) {
   if (c.gold) { H.gold += c.gold; parts.push(c.gold + ' gold'); }
   if (c.potions) { H.potions += c.potions; parts.push(c.potions + ' potion' + (c.potions > 1 ? 's' : '')); }
   if (c.keys) { H.keys += c.keys; parts.push(c.keys + ' key' + (c.keys > 1 ? 's' : '')); }
+  if (c.gear) { G.addGear(S, c.gear, 'chest'); parts.push((G.GEAR[c.gear] || {}).name || 'gear'); }
   if (c.atk) { H.atk += c.atk; parts.push('ATK +' + c.atk); }
   if (c.def) { H.def += c.def; parts.push('DEF +' + c.def); }
   if (c.maxhp) { H.maxhp += c.maxhp; H.hp += c.maxhp; parts.push('Max HP +' + c.maxhp); }
@@ -567,6 +688,10 @@ G.step = function (S, cmd) {
   else if (D[cmd]) acted = playerMove(S, cmd);
   if (!acted) return S.ev;
   S.turn++;
+  const rg = S.hero.gb && S.hero.gb.regen;
+  if (rg && S.turn % 8 === 0 && S.hero.hp > 0 && S.hero.hp < S.hero.maxhp) {
+    const h = Math.min(rg, S.hero.maxhp - S.hero.hp); S.hero.hp += h; emit(S, { e: 'heal', x: S.p.x, y: S.p.y, v: h });
+  }
   if (!S.dead && !S.portalTo) beltPhase(S);
   updateGates(S);
   if (!S.dead && !S.portalTo) enemyPhase(S);
@@ -584,6 +709,12 @@ G.SHOP = [
   { id: 'key', name: 'Spare Key', desc: 'Opens one locked door', price: 25, apply(S) { S.hero.keys++; } },
   { id: 'elixir', name: 'Hearty Elixir', desc: 'Max HP +10 (one time)', price: 70, once: true, apply(S) { S.hero.maxhp += 10; S.hero.hp += 10; } },
 ];
+G.buyGear = function (S, id) {
+  const g = G.GEAR[id]; if (!g || !g.price) return 'no such item';
+  if (S.hero.bag.indexOf(id) >= 0) return 'Sold out - you already own that.';
+  if (S.hero.gold < g.price) return 'Not enough gold.';
+  S.hero.gold -= g.price; G.addGear(S, id, 'shop'); return null;
+};
 G.buy = function (S, id) {
   const it = G.SHOP.find(i => i.id === id);
   if (!it) return 'no such item';

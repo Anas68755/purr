@@ -24,7 +24,7 @@ const E = {
   mage:    { ch: 'j', name: 'Dark Mage',    spr: 'd:111', hp: 8,  atk: 6, def: 0, xp: 10, gold: 6,  ai: 'guard', range: 5 },
   mimic:   { ch: 'm', name: 'Mimic',        spr: 'd:92',  hp: 16, atk: 6, def: 1, xp: 12, gold: 15, ai: 'guard', disguise: true },
   warden:  { ch: '!', name: 'Hollow Warden', spr: 'd:97', hp: 42, atk: 8, def: 2, xp: 40, gold: 40, ai: 'chase', sight: 9, slow: 1, big: 1.5,
-             boss: 'boss1', shard: 1, summon: { kind: 'bat', every: 4, max: 3 } },
+             boss: 'boss1', shard: 1, gear: 'vampire_blade', summon: { kind: 'bat', every: 4, max: 3 } },
   // ---- works
   botg:    { ch: 'g', name: 'Bolt Bot',     spr: 'f:110', hp: 14, atk: 6, def: 2, xp: 10, gold: 5,  ai: 'chase', sight: 6, slow: 1 },
   truck:   { ch: 't', name: 'Cargo Truck',  spr: 'f:98',  hp: 18, atk: 7, def: 3, xp: 12, gold: 6,  ai: 'patrol', axis: 'h' },
@@ -32,19 +32,19 @@ const E = {
   siren:   { ch: 'l', name: 'Alarm Turret', spr: 'f:129', hp: 10, atk: 6, def: 0, xp: 10, gold: 6,  ai: 'guard', range: 5 },
   gear:    { ch: 'G', name: 'Grinder Gear', spr: 'f:114', hp: 16, atk: 7, def: 4, xp: 11, gold: 5,  ai: 'guard' },
   foreman: { ch: '%', name: 'Iron Foreman', spr: 'f:120', hp: 56, atk: 9, def: 3, xp: 55, gold: 60, ai: 'chase', sight: 9, slow: 1, big: 1.5,
-             boss: 'boss2', shard: 2, summon: { kind: 'botg', every: 5, max: 2 } },
+             boss: 'boss2', shard: 2, gear: 'ruby_ring', summon: { kind: 'botg', every: 5, max: 2 } },
   // ---- slopes
   yeti:    { ch: 'Y', name: 'Yeti',         spr: 's:78',  hp: 20, atk: 8, def: 2, xp: 16, gold: 8,  ai: 'chase', sight: 6, slow: 1 },
   skier:   { ch: 'K', name: 'Rogue Skier',  spr: 's:70',  hp: 12, atk: 7, def: 1, xp: 12, gold: 6,  ai: 'chase', sight: 7, speed: 2 },
   yetiking:{ ch: '&', name: 'Yeti King',    spr: 's:80',  hp: 70, atk: 11, def: 3, xp: 70, gold: 80, ai: 'chase', sight: 9, slow: 1, big: 1.5,
-             boss: 'boss3', shard: 3, summon: { kind: 'skier', every: 5, max: 2 } },
+             boss: 'boss3', shard: 3, gear: 'samurai_sword', summon: { kind: 'skier', every: 5, max: 2 } },
   // ---- field
   soldier: { ch: 'S', name: 'Red Soldier',  spr: 'b:160', hp: 18, atk: 9, def: 3, xp: 16, gold: 8,  ai: 'chase', sight: 6 },
   rifle:   { ch: 'A', name: 'Orange Rifleman', spr: 'b:178', hp: 14, atk: 8, def: 1, xp: 14, gold: 8, ai: 'guard', range: 4 },
   guardsm: { ch: 'N', name: 'Blue Sentry',  spr: 'b:142', hp: 16, atk: 8, def: 3, xp: 14, gold: 8,  ai: 'patrol', axis: 'v' },
   tank:    { ch: 'Q', name: 'Iron Tank',    spr: 'b:151', hp: 32, atk: 11, def: 5, xp: 30, gold: 15, ai: 'chase', sight: 7, slow: 1 },
   warlord: { ch: '?', name: 'The Warlord',  spr: 'b:169', hp: 95, atk: 15, def: 5, xp: 150, gold: 200, ai: 'chase', sight: 12, slow: 1, big: 1.6,
-             boss: 'boss4', shard: 4, summon: { kind: 'soldier', every: 4, max: 3 } },
+             boss: 'boss4', shard: 4, gear: 'dragon_scale', summon: { kind: 'soldier', every: 4, max: 3 } },
 };
 G.ENEMIES = {}; G.ENEMIES_BY_CH = {};
 Object.keys(E).forEach(k => {
@@ -243,7 +243,7 @@ G.def = (...a) => def(...a);
     name: 'The Crypt - Level 1', style: 'dungeon',
     portals: { U: { to: 'village', at: 'E', spr: 'd:18' }, D: { to: 'crypt2', at: 'U', spr: 'd:6' } },
     npcs: { '5': { key: 'crypthint', name: 'Old Gravestone', spr: 'd:65' } },
-    chests: [{ gold: 25 }, { potions: 2, gold: 15 }],
+    chests: [{ gold: 25, gear: 'leather_vest' }, { potions: 2, gold: 15 }],
     latch: [],
   });
 })();
@@ -267,7 +267,7 @@ G.def = (...a) => def(...a);
   def('crypt2', m, {
     name: 'The Crypt - Level 2', style: 'dungeon',
     portals: { U: { to: 'crypt1', at: 'D', spr: 'd:18' } },
-    chests: [{ gold: 40, maxhp: 5 }, { potions: 2, atk: 1 }],
+    chests: [{ gold: 40, maxhp: 5 }, { potions: 2, atk: 1, gear: 'hunter_knife' }],
     latch: [], shardN: 1,
   });
 })();
@@ -296,7 +296,7 @@ G.def = (...a) => def(...a);
     name: 'The Tiny Works - Floor 1', style: 'factory',
     portals: { U: { to: 'village', at: 'F', spr: 'f:116' }, D: { to: 'works2', at: 'U', spr: 'f:116' } },
     npcs: { '5': { key: 'engineer', name: 'Engineer', spr: 'd:98' } },
-    chests: [{ gold: 30 }, { gold: 20, def: 1, potions: 1 }],
+    chests: [{ gold: 30, gear: 'chain_mail' }, { gold: 20, def: 1, potions: 1 }],
     under: [[10, 9, '>'], [14, 13, '<']],
     latch: [],
   });
@@ -315,7 +315,7 @@ G.def = (...a) => def(...a);
   def('works2', m, {
     name: 'The Tiny Works - Floor 2', style: 'factory',
     portals: { U: { to: 'works1', at: 'D', spr: 'f:116' } },
-    chests: [{ gold: 35, atk: 1 }, { gold: 50, potions: 2, maxhp: 5 }],
+    chests: [{ gold: 35, atk: 1, gear: 'frost_brand' }, { gold: 50, potions: 2, maxhp: 5 }],
     latch: [], shardN: 2,
   });
 })();
@@ -352,7 +352,7 @@ G.def = (...a) => def(...a);
     name: 'The Warlord\'s Field', style: 'battle',
     portals: { U: { to: 'village', at: 'I', spr: 'b:25' } },
     npcs: { '5': { key: 'fieldhint', name: 'Scout', spr: 'd:100' } },
-    chests: [{ gold: 40, potions: 2 }, { gold: 40, atk: 1, def: 1 }, { gold: 100, maxhp: 10, potions: 1 }],
+    chests: [{ gold: 40, potions: 2, gear: 'briar_mail' }, { gold: 40, atk: 1, def: 1, gear: 'troll_heart' }, { gold: 100, maxhp: 10, potions: 1, gear: 'mage_robe' }],
     caps: [{ ch: 'a' }, { ch: 'a' }, { ch: 'a' }],
     latch: ['a'], shardN: 4,
   });

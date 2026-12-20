@@ -53,7 +53,20 @@ button:hover{background:#4d3f78}button:active{transform:translateY(1px)}
 #touch.show{display:flex}.dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,44px);gap:3px}.dpad button{padding:0;font-size:16px}
 .acts{display:grid;grid-template-columns:repeat(2,64px);gap:4px}.acts button{padding:8px 0;font-size:9px}
 @media(max-width:700px){.title h1{font-size:18px}.title ul{font-size:8px}#shop{inset:8px 8px}.shopitem{grid-template-columns:1fr auto}.shopitem span{display:none}#dialog{min-height:84px}#dtext{font-size:9px}}
-</style></head><body>
+#shoptabs{display:flex;gap:6px}#shoptabs button{font-size:9px;padding:5px 10px;opacity:.6}#shoptabs button.on{opacity:1;border-color:var(--gold)}
+.shopitem .ic{display:flex;align-items:center;gap:8px}.shopitem .ic .pxi{font-size:24px}
+#bag{position:absolute;inset:14px 30px;background:rgba(18,12,34,.97);border:4px solid var(--gold);padding:12px;display:none;flex-direction:column;gap:8px;overflow:auto}
+#bag.show{display:flex}#bag h3{margin:0;color:var(--gold);font-size:12px;display:flex;justify-content:space-between;gap:10px}
+#slots{display:flex;gap:8px}.slot{flex:1;border:2px solid #3b3166;background:#201a3a;padding:6px;font-size:8px;min-height:50px;display:flex;align-items:center;gap:8px;cursor:pointer;color:#bfb2e6}
+.slot .pxi{font-size:30px}.slot.sel{border-color:var(--gold)}.slot b{color:#fff;display:block;font-size:9px}
+#baglist{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
+.gi{position:relative;height:46px;border:2px solid #3b3166;background:#201a3a;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.gi .pxi{font-size:28px}.gi.sel{border-color:var(--gold);background:#2a2048}.gi.t1{box-shadow:inset 0 0 0 1px #4caf50}.gi.t2{box-shadow:inset 0 0 0 1px #4da6ff}.gi.t3{box-shadow:inset 0 0 0 1px #c77dff}
+.gi .eq{position:absolute;top:1px;left:3px;font-size:8px;color:#6be37a}.gi .lv{position:absolute;right:3px;bottom:1px;font-size:8px;color:var(--gold)}
+#bagdetail{font-size:9px;line-height:1.55;min-height:58px;border-top:2px solid #3b3166;padding-top:6px;color:#d8cff5}#bagdetail b{color:#fff;font-size:10px}
+#bagbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}#bagbtns button{font-size:9px;padding:7px 10px}#bagbtns button:disabled{opacity:.4}
+#bagnote{font-size:9px;color:#8a7fb0;min-height:11px}
+</style><script src="../_shared/px-icons.js" data-auto="false"></script><script src="../_shared/achievements.js"></script></head><body>
 <div id="app">
  <div id="hud">
   <div class="stat"><span id="lvl">LV 1</span><div class="bar"><i id="hpfill"></i><i id="xpfill" style="width:0"></i><span id="hptext"></span></div></div>
@@ -62,6 +75,7 @@ button:hover{background:#4d3f78}button:active{transform:translateY(1px)}
   <div class="stat" title="Keys"><i class="pi pi-key"></i><b id="keys"></b></div><div class="stat"><button id="bpot" title="Drink potion (E)" style="padding:3px 6px;font-size:9px"><i class="pi pi-pot" style="margin-right:2px"></i><b id="pots"></b></button></div>
   <div class="gems" id="gems"><span class="gem"></span><span class="gem"></span><span class="gem"></span><span class="gem"></span></div>
   <div class="stat"><span id="zone"></span></div>
+  <button id="bbag" title="Bag &amp; gear (B)" style="padding:3px 6px;font-size:9px">BAG</button><button id="bach" title="Achievements (T)" style="padding:3px 6px;font-size:9px">&#127942;</button>
   <button id="bmute" style="padding:3px 6px">&#128266;</button>
   <div id="obj"></div>
  </div>
@@ -69,7 +83,9 @@ button:hover{background:#4d3f78}button:active{transform:translateY(1px)}
   <canvas id="cv"></canvas><canvas id="mini"></canvas>
   <div id="banner"></div>
   <div id="dialog"><canvas id="dport"></canvas><div><div id="dname"></div><div id="dtext"></div></div><div id="dhint">SPACE &#9660;</div></div>
-  <div id="shop"><h3>PIP'S WARES</h3><div id="shopgold"></div><div id="shoplist"></div><div id="shopnote"></div><button id="shopleave" type="button">&#10005; LEAVE SHOP</button></div>
+  <div id="bag"><h3><span>BAG &amp; GEAR</span><span id="baggold"></span></h3><div id="slots"></div><div id="baglist"></div><div id="bagdetail"></div><div id="bagnote"></div>
+   <div id="bagbtns"><button id="bagact" type="button">EQUIP</button><button id="bagforge" type="button">FORGE</button><button id="bagclose" type="button">&#10005; CLOSE</button></div></div>
+  <div id="shop"><h3>PIP'S WARES</h3><div id="shoptabs"><button id="tab0" type="button">SUPPLIES</button><button id="tab1" type="button">ARMORY</button></div><div id="shopgold"></div><div id="shoplist"></div><div id="shopnote"></div><button id="shopleave" type="button">&#10005; LEAVE SHOP</button></div>
   <div id="overlay"></div>
  </div>
  <div id="log"></div>

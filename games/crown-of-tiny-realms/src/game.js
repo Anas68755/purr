@@ -125,6 +125,7 @@ function refreshHud() {
   const gems = $('gems').children;
   for (let i = 0; i < 4; i++) gems[i].classList.toggle('on', !!S.flags['shard' + (i + 1)]);
   $('obj').textContent = objective();
+  checkAch();
 }
 function objective() {
   const n = G.shardCount(S);
@@ -185,29 +186,130 @@ function talk(ev) {
 }
 
 /* -------------------------------------------------------------- shop */
-let shopSel = 0;
+let shopSel = 0, shopTab = 0;
+const shopList = () => shopTab === 0 ? G.SHOP : G.ARMORY;
+const pxi = (name, size) => (window.PX && PX.has(name)) ? PX.html(name, size) : '<span style="font-size:' + (size || 24) + 'px">?</span>';
 function openShop() {
-  mode = 'shop'; shopSel = 0; $('shop').classList.add('show'); renderShop();
+  mode = 'shop'; shopSel = 0; shopTab = 0; $('shop').classList.add('show'); renderShop();
 }
 function renderShop(note) {
   const box = $('shoplist'); box.innerHTML = '';
-  G.SHOP.forEach((it, i) => {
-    const sold = it.once && S.flags['bought_' + it.id];
-    const d = document.createElement('div'); d.className = 'shopitem' + (i === shopSel ? ' sel' : '') + (sold ? ' sold' : '');
-    d.innerHTML = '<b>' + it.name + '</b><span>' + it.desc + '</span><em>' + (sold ? 'OWNED' : it.price + 'g') + '</em>';
+  $('tab0').classList.toggle('on', shopTab === 0); $('tab1').classList.toggle('on', shopTab === 1);
+  shopList().forEach((it, i) => {
+    const d = document.createElement('div');
+    if (shopTab === 0) {
+      const sold = it.once && S.flags['bought_' + it.id];
+      d.className = 'shopitem' + (i === shopSel ? ' sel' : '') + (sold ? ' sold' : '');
+      d.innerHTML = '<b>' + it.name + '</b><span>' + it.desc + '</span><em>' + (sold ? 'OWNED' : it.price + 'g') + '</em>';
+    } else {
+      const g = G.GEAR[it], owned = G.hasGear(S, it);
+      d.className = 'shopitem' + (i === shopSel ? ' sel' : '') + (owned ? ' sold' : '');
+      d.innerHTML = '<b class="ic">' + pxi(g.icon, 24) + g.name + '</b><span>' + g.slot.toUpperCase() + ' · ' + G.gearText(it, 0) + '</span><em>' + (owned ? 'OWNED' : g.price + 'g') + '</em>';
+    }
     d.onclick = () => { shopSel = i; buyItem(); };
     box.appendChild(d);
   });
   $('shopgold').textContent = 'Gold: ' + S.hero.gold + '   Potions: ' + S.hero.potions + '   Keys: ' + S.hero.keys;
-  $('shopnote').textContent = note || '↑↓ choose, Enter/● buy, Esc/◀ or Leave button to go';
+  $('shopnote').textContent = note || '↑↓ choose · ←→ tab · Enter/● buy · Esc/Leave to go';
 }
 function buyItem() {
-  const it = G.SHOP[shopSel]; const err = G.buy(S, it.id);
-  if (err) { renderShop(err); sfx('bump'); } else { sfx('buy'); renderShop('Bought ' + it.name + '!'); refreshHud(); saveGame(); }
+  const list = shopList(), id = list[shopSel]; if (!id) return;
+  const it = shopTab === 0 ? id : null;
+  S.ev = [];
+  const err = shopTab === 0 ? G.buy(S, it.id) : G.buyGear(S, id);
+  const name = shopTab === 0 ? it.name : G.GEAR[id].name;
+  if (err) { renderShop(err); sfx('bump'); } else { sfx('buy'); handleEvents(S.ev || []); S.ev = []; renderShop('Bought ' + name + '!'); refreshHud(); saveGame(); checkAch(); }
 }
 function closeShop() { $('shop').classList.remove('show'); mode = 'play'; heldDir = null; }
-function shopMove(d) { shopSel = (shopSel + d + G.SHOP.length) % G.SHOP.length; renderShop(); }
+function shopMove(d) { const n = shopList().length; shopSel = (shopSel + d + n) % n; renderShop(); }
+function shopTabTo(t) { shopTab = t; shopSel = 0; renderShop(); }
 $('shopleave').onclick = closeShop;
+$('tab0').onclick = () => shopTabTo(0); $('tab1').onclick = () => shopTabTo(1);
+
+/* ---------------------------------------------------------------- bag */
+let bagSel = 0;
+const bagItems = () => S.hero.bag.slice().sort((a, b) => G.GAME_SLOT_ORDER.indexOf(G.GEAR[a].slot) - G.GAME_SLOT_ORDER.indexOf(G.GEAR[b].slot) || G.GEAR[b].tier - G.GEAR[a].tier);
+G.GAME_SLOT_ORDER = ['weapon', 'armor', 'charm'];
+function openBag() { if (mode !== 'play') return; mode = 'bag'; bagSel = 0; $('bag').classList.add('show'); renderBag(); }
+function closeBag() { $('bag').classList.remove('show'); mode = 'play'; heldDir = null; refreshHud(); saveGame(); }
+function renderBag(note) {
+  const H = S.hero, items = bagItems();
+  if (bagSel >= items.length) bagSel = Math.max(0, items.length - 1);
+  $('baggold').textContent = 'Gold: ' + H.gold + '   ATK ' + H.atk + '   DEF ' + H.def + '   HP ' + H.maxhp;
+  $('slots').innerHTML = G.GAME_SLOT_ORDER.map(sl => {
+    const id = H.equip[sl], g = id && G.GEAR[id];
+    return '<div class="slot" data-sl="' + sl + '">' + (g ? pxi(g.icon, 30) : '<span style="opacity:.3;font-size:24px">·</span>') +
+      '<div><b>' + (g ? g.name + ((H.up[id] || 0) ? ' +' + H.up[id] : '') : '— empty —') + '</b>' + sl.toUpperCase() + '</div></div>';
+  }).join('');
+  $('slots').querySelectorAll('.slot').forEach(el => el.onclick = () => { const e = G.unequip(S, el.dataset.sl); if (!e) { sfx('buy'); refreshHud(); } renderBag(e || undefined); });
+  $('baglist').innerHTML = items.length ? '' : '<div style="font-size:9px;color:#8a7fb0">Your bag is empty. Gear is found in chests, dropped by bosses and sold in Pip\'s Armory.</div>';
+  items.forEach((id, i) => {
+    const g = G.GEAR[id], eq = H.equip[g.slot] === id, lv = H.up[id] || 0;
+    const d = document.createElement('div'); d.className = 'gi t' + g.tier + (i === bagSel ? ' sel' : '');
+    d.innerHTML = pxi(g.icon, 28) + (eq ? '<span class="eq">E</span>' : '') + (lv ? '<span class="lv">+' + lv + '</span>' : '');
+    d.onclick = () => { if (bagSel === i) bagToggle(); else { bagSel = i; renderBag(); } };
+    $('baglist').appendChild(d);
+  });
+  const id = items[bagSel], act = $('bagact'), fg = $('bagforge');
+  if (id) {
+    const g = G.GEAR[id], lv = H.up[id] || 0, eq = H.equip[g.slot] === id, cost = G.forgeCost(S, id);
+    const cur = G.equip ? H.equip[g.slot] : null;
+    let cmp = '';
+    if (!eq) { const old = cur ? G.GEAR[cur] : null; const dA = (g.atk || 0) - (old ? (old.atk || 0) : 0); const dD = (g.def || 0) - (old ? (old.def || 0) : 0);
+      if (dA || dD) cmp = '<br>vs equipped: ' + (dA ? 'ATK ' + (dA > 0 ? '+' : '') + dA + ' ' : '') + (dD ? 'DEF ' + (dD > 0 ? '+' : '') + dD : ''); }
+    $('bagdetail').innerHTML = '<b>' + g.name + (lv ? ' +' + lv : '') + '</b> — ' + g.slot + ' · tier ' + (g.tier + 1) + '<br>' + G.gearText(id, lv) + cmp;
+    act.textContent = eq ? 'UNEQUIP' : 'EQUIP'; act.disabled = false;
+    fg.textContent = lv >= G.FORGE_MAX ? 'FORGE MAX' : 'FORGE +' + (lv + 1) + ' (' + cost + 'g)'; fg.disabled = lv >= G.FORGE_MAX;
+  } else { $('bagdetail').textContent = ''; act.disabled = true; fg.disabled = true; act.textContent = 'EQUIP'; fg.textContent = 'FORGE'; }
+  $('bagnote').textContent = note || (G.canForge(S) ? 'The village forge is open: upgrade your gear (max +' + G.FORGE_MAX + ').' : 'Gear can only be forged at the village.');
+}
+function bagToggle() {
+  const id = bagItems()[bagSel]; if (!id) return;
+  const g = G.GEAR[id], eq = S.hero.equip[g.slot] === id;
+  const err = eq ? G.unequip(S, g.slot) : G.equip(S, id);
+  if (err) { sfx('bump'); renderBag(err); } else { sfx('buy'); refreshHud(); checkAch(); renderBag(eq ? g.name + ' removed.' : g.name + ' equipped.'); }
+}
+function bagForge() {
+  const id = bagItems()[bagSel]; if (!id) return;
+  S.ev = []; const err = G.forge(S, id);
+  if (err) { sfx('bump'); renderBag(err); } else { handleEvents(S.ev); S.ev = []; refreshHud(); saveGame(); checkAch(); renderBag(G.GEAR[id].name + ' forged to +' + S.hero.up[id] + '!'); }
+}
+function bagMove(dx, dy) {
+  const n = bagItems().length; if (!n) return;
+  const cols = Math.max(1, Math.floor($('baglist').clientWidth / 52)) || 5;
+  bagSel = Math.max(0, Math.min(n - 1, bagSel + dx + dy * cols)); renderBag();
+}
+$('bbag').onclick = () => { if (mode === 'play') openBag(); else if (mode === 'bag') closeBag(); };
+$('bagact').onclick = bagToggle; $('bagforge').onclick = bagForge; $('bagclose').onclick = closeBag;
+
+/* ------------------------------------------------------- achievements */
+const ACH_LIST = [
+  { id: 'first_blood', name: 'First Blood', desc: 'Defeat an enemy', icon: 'item4' },
+  { id: 'slayer', name: 'Monster Hunter', desc: 'Defeat 60 enemies', icon: 'skull', goal: 60 },
+  { id: 'warden', name: 'Warden Down', desc: 'Defeat the Hollow Warden', icon: 'ancient.skull' },
+  { id: 'foreman', name: 'You\'re Fired', desc: 'Defeat the Iron Foreman', icon: 'anvil' },
+  { id: 'yeti', name: 'Cold Reception', desc: 'Defeat the Yeti King', icon: 'item601' },
+  { id: 'crown', name: 'Crown Reclaimed', desc: 'Finish the game', icon: 'crown' },
+  { id: 'armed', name: 'Fully Equipped', desc: 'Equip a weapon, armour and charm', icon: 'item199' },
+  { id: 'collector', name: 'Gear Collector', desc: 'Own 10 pieces of gear', icon: 'explorer.bag', goal: 10 },
+  { id: 'armory', name: 'Armory Master', desc: 'Own every piece of gear', icon: 'chess.castle', goal: 20 },
+  { id: 'forged', name: 'Master Smith', desc: 'Forge a piece of gear to +3', icon: 'item62' },
+  { id: 'rich', name: 'Hoarder', desc: 'Hold 500 gold at once', icon: 'pile.of.coins', goal: 500 },
+  { id: 'lvl10', name: 'Seasoned', desc: 'Reach level 10', icon: 'item611' },
+  { id: 'gate', name: 'Open Sesame', desc: 'Open a puzzle gate', icon: 'key' },
+  { id: 'outpost', name: 'Flag Planter', desc: 'Capture an outpost', icon: 'compass' },
+  { id: 'vamp', name: 'Thirsty Blade', desc: 'Own the Vampire Blade', icon: 'bloody.knife', secret: true },
+];
+const ACH = window.Achievements ? Achievements.create({ game: 'crown', title: 'Achievements', list: ACH_LIST }) : { unlock() {}, set() {}, add() {}, openPanel() {}, has() { return false; } };
+function checkAch() {
+  if (!S) return; const H = S.hero;
+  ACH.set('rich', H.gold); ACH.set('collector', H.bag.length); ACH.set('armory', H.bag.length);
+  if (H.lvl >= 10) ACH.unlock('lvl10');
+  if (H.equip.weapon && H.equip.armor && H.equip.charm) ACH.unlock('armed');
+  if (Object.keys(H.up).some(k => H.up[k] >= G.FORGE_MAX)) ACH.unlock('forged');
+  if (H.bag.indexOf('vampire_blade') >= 0) ACH.unlock('vamp');
+}
+$('bach').onclick = () => ACH.openPanel();
 
 /* ---------------------------------------------------------- overlays */
 function overlay(html, cls) { const o = $('overlay'); o.className = 'show ' + (cls || ''); o.innerHTML = html; }
@@ -237,6 +339,8 @@ function showHelp() {
     '<li><b>Blocks</b> fill pits and spikes for good, and hold pressure pads down to open gates of the same colour.</li>' +
     '<li><b>Ice</b> slides you (and blocks) until something stops you. <b>Belts</b> carry everything one tile per turn.</li>' +
     '<li><b>Z</b> undo &nbsp; <b>R</b> restart room &nbsp; <b>Space</b> wait &nbsp; <b>E</b> drink potion &nbsp; <b>M</b> map &nbsp; <b>N</b> sound</li>' +
+    '<li><b>B</b> opens your <b>bag</b>: equip a weapon, armour and charm (each has perks like lifesteal, thorns or bonus gold). Upgrade gear up to +3 at the village forge.</li>' +
+    '<li>Gear hides in chests, drops from bosses and is sold in the shop\'s <b>Armory</b> tab. <b>T</b> shows your achievements.</li>' +
     '<li>Collect all <b>4 Crown Shards</b> to restore the Crown.</li></ul>' +
     '<div class="btns"><button id="bback">Back</button></div></div>', 'dark');
   $('bback').onclick = showTitle;
@@ -321,9 +425,20 @@ function handleKey(e) {
   if (mode === 'win') return;
   if (mode === 'dead') { if (k === 'Enter') respawn(); else if (k === 'z' || k === 'Z') doUndo(); return; }
   if (mode === 'dialog') { if (k === ' ' || k === 'Enter' || k === 'e' || k === 'E') { e.preventDefault(); dialogAdvance(); } return; }
+  if (mode === 'bag') {
+    e.preventDefault();
+    if (k === 'ArrowLeft' || k === 'a') bagMove(-1, 0); else if (k === 'ArrowRight' || k === 'd') bagMove(1, 0);
+    else if (k === 'ArrowUp' || k === 'w') bagMove(0, -1); else if (k === 'ArrowDown' || k === 's') bagMove(0, 1);
+    else if (k === 'Enter' || k === ' ' || k === 'e' || k === 'E') bagToggle();
+    else if (k === 'f' || k === 'F') bagForge();
+    else if (k === 'Escape' || k === 'b' || k === 'B' || k === 'x' || k === 'X' || k === 'q' || k === 'Q' || k === 'Backspace') closeBag();
+    return;
+  }
   if (mode === 'shop') {
-    if (k === 'ArrowUp' || k === 'w') shopSel = (shopSel + G.SHOP.length - 1) % G.SHOP.length;
-    else if (k === 'ArrowDown' || k === 's') shopSel = (shopSel + 1) % G.SHOP.length;
+    const n = shopList().length;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'ArrowRight' || k === 'd' || k === 'Tab') { e.preventDefault(); shopTabTo(shopTab ? 0 : 1); return; }
+    if (k === 'ArrowUp' || k === 'w') shopSel = (shopSel + n - 1) % n;
+    else if (k === 'ArrowDown' || k === 's') shopSel = (shopSel + 1) % n;
     else if (k === 'Enter' || k === ' ') { buyItem(); return; }
     else if (k === 'Escape' || k === 'x' || k === 'X' || k === 'q' || k === 'Q' || k === 'Backspace') { e.preventDefault(); closeShop(); return; }
     e.preventDefault(); renderShop(); return;
@@ -333,6 +448,8 @@ function handleKey(e) {
   else if (k === 'z' || k === 'Z' || k === 'Backspace') { e.preventDefault(); doUndo(); }
   else if (k === 'r' || k === 'R') doRestart();
   else if (k === 'e' || k === 'E' || k === 'h' || k === 'H') doCmd('P');
+  else if (k === 'b' || k === 'B' || k === 'i' || k === 'I') openBag();
+  else if (k === 't' || k === 'T') ACH.openPanel();
   else if (k === 'm' || k === 'M') { showMini = !showMini; $('mini').style.display = showMini ? 'block' : 'none'; }
   else if (k === 'n' || k === 'N') toggleMute();
 }
@@ -353,7 +470,13 @@ document.querySelectorAll('[data-cmd]').forEach(b => {
   const down = ev => { ev.preventDefault(); if (mode === 'dialog') { dialogAdvance(); return; }
     if (mode === 'shop') {   // touch controls inside the shop: ▲▼ choose, ● buy, ◀ / UNDO / MAP / RESET leave
       if (c === 'U') shopMove(-1); else if (c === 'D') shopMove(1); else if (c === 'W') buyItem();
-      else if (c === 'L' || c === 'Z' || c === 'M' || c === 'RS') closeShop();
+      else if (c === 'L') shopTabTo(0); else if (c === 'R') shopTabTo(1);
+      else if (c === 'Z' || c === 'M' || c === 'RS') closeShop();
+      return;
+    }
+    if (mode === 'bag') {   // touch pad in the bag: arrows move, ● equip/unequip, potion button forges, UNDO closes
+      if (c === 'L') bagMove(-1, 0); else if (c === 'R') bagMove(1, 0); else if (c === 'U') bagMove(0, -1); else if (c === 'D') bagMove(0, 1);
+      else if (c === 'W') bagToggle(); else if (c === 'P') bagForge(); else if (c === 'Z' || c === 'M' || c === 'RS') closeBag();
       return;
     } if (['U', 'D', 'L', 'R'].includes(c)) { heldDir = c; heldTime = 0; tryMove(c, true); } else if (c === 'W') doCmd('W'); else if (c === 'P') doCmd('P'); else if (c === 'Z') doUndo(); else if (c === 'RS') doRestart(); else if (c === 'M') { showMini = !showMini; $('mini').style.display = showMini ? 'block' : 'none'; } };
   const up = () => { if (heldDir === c) heldDir = null; };
@@ -392,20 +515,22 @@ function handleEvents(ev) {
         break;
       case 'lunge': { const ent = S.ents.find(z => z.t === 'enemy' && z.x === e.x && z.y === e.y); if (ent) { vis[ent.id] = vis[ent.id] || { x: ent.x, y: ent.y }; vis[ent.id].lunge = { dx: Math.sign(e.tx - e.x) * 0.4, dy: Math.sign(e.ty - e.y) * 0.4, t: 0 }; } break; }
       case 'bolt': fx.bolts.push(Object.assign({ t: 0 }, e)); sfx('bolt'); break;
-      case 'kill': burst(e.x, e.y, '#d8d8e8', 14, 4); sfx('kill'); if (e.xp) { addFloat(e.x, e.y - 0.4, '+' + e.xp + ' XP', '#8be9fd'); log(((G.ENEMIES[e.k] || {}).name || 'Foe') + ' defeated. +' + e.xp + ' XP, +' + e.gold + ' gold.'); } break;
-      case 'boss': showBanner('BOSS DEFEATED!'); fx.shake = 12; break;
+      case 'kill': ACH.unlock('first_blood'); ACH.add('slayer', 1); burst(e.x, e.y, '#d8d8e8', 14, 4); sfx('kill'); if (e.xp) { addFloat(e.x, e.y - 0.4, '+' + e.xp + ' XP', '#8be9fd'); log(((G.ENEMIES[e.k] || {}).name || 'Foe') + ' defeated. +' + e.xp + ' XP, +' + e.gold + ' gold.'); } break;
+      case 'boss': showBanner('BOSS DEFEATED!'); fx.shake = 12; { const m = { warden: 'warden', foreman: 'foreman', yetiking: 'yeti' }[e.k]; if (m) ACH.unlock(m); } break;
+      case 'gear': sfx('level'); showBanner('NEW GEAR: ' + (G.GEAR[e.id] || {}).name); break;
+      case 'forge': sfx('level'); showBanner('FORGED +' + e.lvl + '!'); break;
       case 'summon': burst(e.x, e.y, '#c77dff', 10); sfx('summon'); break;
       case 'reveal': sfx('hurt'); log('It was a mimic!', 'warn'); burst(e.x, e.y, '#ff8a5d', 8); break;
       case 'pickup': sfx(e.what === 'shard' ? 'shard' : 'pickup'); burst(e.x, e.y, e.what === 'shard' ? '#ffe96b' : '#ffd24d', e.what === 'shard' ? 24 : 8); if (e.what === 'coin') addFloat(e.x, e.y, '+' + e.v + 'g', '#ffd24d'); if (e.what === 'shard') showBanner('CROWN SHARD ' + e.n + '/4!'); break;
       case 'chest': sfx('pickup'); burst(e.x, e.y, '#ffd24d', 14); break;
       case 'door': sfx('door'); burst(e.x, e.y, '#c9a27a', 10); break;
-      case 'capture': sfx('level'); burst(e.x, e.y, '#4da6ff', 16); break;
-      case 'gate': sfx('gate'); fx.shake = 4; log(e.open ? 'A gate rumbles open!' : 'A gate slams shut.'); break;
+      case 'capture': ACH.unlock('outpost'); sfx('level'); burst(e.x, e.y, '#4da6ff', 16); break;
+      case 'gate': if (e.open) ACH.unlock('gate'); sfx('gate'); fx.shake = 4; log(e.open ? 'A gate rumbles open!' : 'A gate slams shut.'); break;
       case 'fill': sfx('fill'); burst(e.x, e.y, '#9a8a7a', 12); log('The block fills the gap.'); break;
       case 'heal': sfx('heal'); addFloat(e.x, e.y, '+' + (e.v > 90 ? 'HP' : e.v), '#6be37a'); break;
       case 'levelup': sfx('level'); showBanner('LEVEL ' + e.lvl + '!'); log('You reached level ' + e.lvl + '! Stronger and tougher.', 'good'); break;
       case 'dead': break;
-      case 'win': break;
+      case 'win': ACH.unlock('crown'); break;
       case 'sfx': sfx(e.n); break;
     }
   }
@@ -700,6 +825,6 @@ if (FINGER_FIRST) {
 }
 document.addEventListener('fullscreenchange', () => setTimeout(fit, 120));
 document.addEventListener('webkitfullscreenchange', () => setTimeout(fit, 120));
-window.__game = { get S() { return S; }, doCmd, enterMap, G, get mode() { return mode; }, newGame, setMode(m) { mode = m; } };
+window.__game = { openBag, closeBag, bagToggle, bagForge, bagMove, openShop, shopTabTo, buyItem, handleEvents, checkAch, ACH, get bagSel() { return bagSel; }, get shopTab() { return shopTab; }, get S() { return S; }, doCmd, enterMap, G, get mode() { return mode; }, newGame, setMode(m) { mode = m; } };
 loadImages(() => { fit(); showTitle(); requestAnimationFrame(frame); setTimeout(fit, 300); });
 })();
