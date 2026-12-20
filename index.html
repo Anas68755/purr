@@ -55,6 +55,8 @@
     z-index: 30; opacity: 1; transition: opacity 3s ease;
   }
 </style>
+<script>window.PX_EXTRA={"♟": "chess.soldier", "👹": "monster.head", "🚀": "mech.wing", "🧮": "calculator", "🐱": "golden.fish", "😼": "claws.glove", "📑": "paper", "❌⭕": "item62", "👫": "compass", "⚔": "skull.staff", "🌐": "mother.board", "🤠": "bullets", "🔢": "domino", "🔘": "pack.of.money", "🐗": "fang", "🗣": "lantern", "🦇": "demon.wing", "🐌": "slime.ball"};</script>
+<script src="games/_shared/px-icons.js"></script>
 </head>
 <body>
 <div id="vignette"></div>
@@ -1001,14 +1003,18 @@ function makeEmojiTexture(emoji) {
   const c = document.createElement('canvas');
   c.width = c.height = S;
   const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, S, S);
-  ctx.font = `${S * 0.72}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(emoji, S / 2, S / 2 + S * 0.04);
+  const paint = () => {
+    ctx.clearRect(0, 0, S, S);
+    ctx.font = `${S * 0.72}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(emoji, S / 2, S / 2 + S * 0.04);   // px-icons.js turns mapped emoji into pixel icons here
+  };
+  paint();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  if (window.PX) PX.ready(() => { paint(); tex.needsUpdate = true; });   // atlas arrives after the first paint
   return tex;
 }
 
