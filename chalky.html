@@ -32,7 +32,7 @@ const WGT=[1,1,1,1,.6,.5,.6,.5,.6,.5,.6,.5];
 // bone: a,b,rest,stiffness,visible
 const BONES=[[0,1,0,.6,1],[1,2,0,.5,1],[2,3,0,.5,1],[1,4,0,.35,1],[4,5,0,.35,1],[1,6,0,.35,1],[6,7,0,.35,1],[3,8,0,.35,1],[8,9,0,.35,1],[3,10,0,.35,1],[10,11,0,.35,1],[1,3,0,.1,0],[0,2,0,.08,0],[4,6,0,.03,0],[8,10,0,.05,0]];
 BONES.forEach(b=>b[2]=Math.hypot(POSE[b[0]][0]-POSE[b[1]][0],POSE[b[0]][1]-POSE[b[1]][1]));
-const MAXS=18; // max stretch (x rest length) before a bone goes rigid
+const MAXS=9; // max stretch (x rest length) before a bone goes rigid
 BONES.forEach(b=>{if(b[4])b[3]*=.6}); // softer visible bones = rubbery chalk
 
 let figs=[],puffs=[],touches=new Map(),lastTap=null;
