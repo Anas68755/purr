@@ -83,14 +83,23 @@ import { OutputPass }      from 'three/addons/postprocessing/OutputPass.js';
 
 /* ═══════════════════════════════════════════════════════════════════════
    ★★★  ORB CONFIGURATION  ★★★
-   Add a new orb with one line, exact format:
-     ["Title",  "🔥",  "Short description",  "filename-or-id"  ]
-   • "games/2048/index"     → games/2048/index.html   (multi-file game)
-   • "truda"                → games/truda.html        (legacy single file)
-   • "folder/file"          → folder/file.html
-   • "https://x.com/y"      → used as-is
-   • "/path/x.html"         → used as-is
-   • "#anchor" or "?q=1"    → used as-is
+   ["Title", ICON, "Short description", "filename-or-id"]
+
+   ICON (2nd field) — one of:
+     "🔥"                          emoji
+     "icons/sword.png"             local file (relative to this HTML)
+     "/assets/icon.svg"            absolute path
+     "https://…/icon.png"          full URL  (needs CORS if cross-origin)
+     "data:image/png;base64,…"     data URI
+     ""                            empty → first letter of Title
+
+   "filename-or-id":
+     • "games/2048/index"     → games/2048/index.html   (multi-file game)
+     • "truda"                → games/truda.html        (legacy single file)
+     • "folder/file"          → folder/file.html
+     • "https://x.com/y"      → used as-is
+     • "/path/x.html"         → used as-is
+     • "#anchor" or "?q=1"    → used as-is
    ═══════════════════════════════════════════════════════════════════════ */
 const ORBS = [
   ["Truth or Dare", "🔥", "330+ EN · 300+ AR prompts · party", "games/truda/index"],
