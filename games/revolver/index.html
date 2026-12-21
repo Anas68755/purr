@@ -6,6 +6,7 @@
     <title>🎯 الروليت الروسية - العقوبات</title>
     <link rel="stylesheet" href="css/style.css">
 <script src="../_shared/px-icons.js"></script>
+<script src="../_shared/achievements.js"></script>
 </head>
 <body>
 
@@ -33,7 +34,7 @@
             <div class="revolver-area">
                 <div class="revolver-container">
                     <!-- صورة المسدس -->
-                    <img src="../revolver.png" alt="Revolver" class="revolver-image" id="revolverImage" onclick="fire()">
+                    <img src="revolver.png" alt="Revolver" class="revolver-image" id="revolverImage" onclick="fire()">
                     <!-- تأثير فلاش الإطلاق -->
                     <div class="muzzle-flash" id="muzzleFlash"></div>
                 </div>
@@ -50,6 +51,23 @@
                 <div class="label">⚖️ العقوبة</div>
                 <div class="punishment-text" id="punishmentText">في انتظار الدور...</div>
                 <div class="punishment-desc" id="punishmentDesc">ستظهر العقوبة عند الخسارة</div>
+            </div>
+
+            <!-- PARTY -->
+            <div class="party-area">
+                <div class="party-head">
+                    <button class="btn btn-dark btn-small" id="partyBtn" type="button">👥 وضع الأصدقاء</button>
+                    <button class="btn btn-dark btn-small" id="achBtn" type="button">🏆 الإنجازات</button>
+                </div>
+                <div id="playerChips" class="player-chips"></div>
+                <div id="partyPanel" class="party-panel" style="display:none">
+                    <label>👥 أسماء اللاعبين (افصل بينها بفاصلة، ٢ إلى ٨)</label>
+                    <input id="playersInput" type="text" maxlength="120" placeholder="أحمد، سارة، خالد">
+                    <label>📝 عقوباتك الخاصة (عقوبة في كل سطر)</label>
+                    <textarea id="customInput" rows="4" placeholder="غنِّ أغنية بصوت الدجاجة&#10;اتصل بصديق وقل له نكتة"></textarea>
+                    <label class="chk"><input type="checkbox" id="customOnly"> استخدم عقوباتي فقط</label>
+                    <div class="party-btns"><button class="btn btn-primary btn-small" id="partySave" type="button">💾 حفظ وبدء</button><button class="btn btn-dark btn-small" id="partyClear" type="button">🧹 وضع فردي</button></div>
+                </div>
             </div>
 
             <!-- DIFFICULTY -->

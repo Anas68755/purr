@@ -19,6 +19,12 @@
             history: [],
             revealed: false,
             firedChambers: [],
+            players: [],          // party mode: names in turn order (empty = solo)
+            turn: 0,              // index of the current player
+            pStats: {},           // name -> { safe, hit }
+            customs: [],          // the player's own punishments
+            customOnly: false,
+            shots: 0,
         };
 
         // ---------- PUNISHMENTS DATABASE ----------
@@ -74,6 +80,46 @@
                 { name: '🔥 تحدي النار', desc: 'تحدٍ خطير جداً' },
             ],
         };
+
+        // ---------- party mode, custom punishments, achievements ----------
+        const ACH_LIST = [
+            { id: 'first', name: 'نجوت!', desc: 'انجُ من أول طلقة', icon: 'item199' },
+            { id: 'streak5', name: 'أعصاب من حديد', desc: 'انجُ ٥ مرات متتالية', icon: 'item4' },
+            { id: 'streak10', name: 'لا يُقهر', desc: 'انجُ ١٠ مرات متتالية', icon: 'crown' },
+            { id: 'last', name: 'الحجرة الأخيرة', desc: 'انجُ من الحجرة السادسة', icon: 'clover' },
+            { id: 'nightmare', name: 'ناجٍ من الكابوس', desc: 'انجُ ٥ مرات في مستوى الكابوس', icon: 'skull', goal: 5 },
+            { id: 'veteran', name: 'محارب قديم', desc: 'اسحب الزناد ٥٠ مرة', icon: 'shotgun', goal: 50 },
+            { id: 'unlucky', name: 'حظ سيئ', desc: 'اخسر ١٠ مرات', icon: 'bomb', goal: 10 },
+            { id: 'party', name: 'سهرة أصدقاء', desc: 'العب مع ٣ لاعبين أو أكثر', icon: 'gift1' },
+            { id: 'author', name: 'مؤلف العقوبات', desc: 'أضف عقوبة من تأليفك', icon: 'quest.icon' },
+        ];
+        const ACH = window.Achievements ? Achievements.create({ game: 'revolver', title: 'الإنجازات', unlockedLabel: 'إنجاز جديد', secretLabel: 'إنجاز سري', list: ACH_LIST }) : { unlock() {}, set() {}, add() {}, has() { return false; }, openPanel() {} };
+        const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+        function parsePlayers(text) {
+            const seen = new Set();
+            return String(text || '').split(/[,،\n]/).map(s => s.trim().slice(0, 14)).filter(s => s && !seen.has(s) && seen.add(s)).slice(0, 8);
+        }
+        function parseCustoms(text) { return String(text || '').split('\n').map(s => s.trim().slice(0, 80)).filter(Boolean).slice(0, 40); }
+        const currentPlayer = () => state.players.length ? state.players[state.turn % state.players.length] : null;
+        function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+        function renderChips() {
+            const box = document.getElementById('playerChips');
+            if (!state.players.length) { box.innerHTML = ''; return; }
+            const cur = currentPlayer();
+            box.innerHTML = state.players.map(n => {
+                const st = state.pStats[n] || { safe: 0, hit: 0 };
+                return '<span class="chip' + (n === cur && !state.gameOver ? ' turn' : '') + '">' + (n === cur && !state.gameOver ? '🔫 ' : '') + esc(n) + ' · ✅<b>' + st.safe + '</b> 💀<b>' + st.hit + '</b></span>';
+            }).join('');
+        }
+        function setParty(players, customs, customOnly) {
+            state.players = players; state.customs = customs; state.customOnly = !!customOnly;
+            state.turn = 0; state.pStats = {}; players.forEach(n => state.pStats[n] = { safe: 0, hit: 0 });
+            LS.set('revolverParty', { players, customs, customOnly: !!customOnly });
+            if (customs.length) ACH.unlock('author');
+            if (players.length >= 3) ACH.unlock('party');
+            resetGame(); renderChips();
+            statusText.textContent = players.length ? '👥 الدور على: ' + players[0] : '🎯 وضع فردي';
+        }
 
         // ---------- DOM REFS ----------
         const revolverImage = document.getElementById('revolverImage');
@@ -181,6 +227,9 @@
             // التحقق من الرصاصة
             const current = state.chambers[state.currentChamber];
             const isLast = state.currentChamber === state.totalChambers - 1;
+            const shooter = currentPlayer();
+            state.shots++; ACH.set('veteran', state.shots);
+            if (shooter) statusText.textContent = '🔫 ' + shooter + ' يسحب الزناد...';
 
             state.revealed = true;
 
@@ -194,13 +243,16 @@
                     state.gameOver = true;
 
                     const punishment = getRandomPunishment();
-                    punishmentText.textContent = punishment.name;
+                    punishmentText.textContent = (shooter ? shooter + ': ' : '') + punishment.name;
                     punishmentText.className = 'punishment-text danger';
                     punishmentDesc.textContent = punishment.desc;
 
                     state.losses++;
                     state.streak = 0;
-                    addHistory('💀 خسارة', punishment.name, state.currentChamber + 1);
+                    ACH.set('unlucky', state.losses);
+                    if (shooter) { state.pStats[shooter].hit++; state.turn = (state.turn + 1) % state.players.length; statusText.textContent = '💀 💀 💀 ' + shooter + ' أُصيب!'; }
+                    addHistory('💀 خسارة', (shooter ? shooter + ' - ' : '') + punishment.name, state.currentChamber + 1);
+                    renderChips();
 
                     updateDisplay(true);
                     playGlitchSound();
@@ -217,14 +269,18 @@
                     playWinSound();
                     statusText.textContent = '✅ نجوت!';
                     statusText.className = 'status-text success';
-                    punishmentText.textContent = '🎉 نجوت هذه المرة!';
+                    punishmentText.textContent = shooter ? '🎉 ' + shooter + ' نجا!' : '🎉 نجوت هذه المرة!';
                     punishmentText.className = 'punishment-text success';
-                    punishmentDesc.textContent = 'لا توجد عقوبة، استمر!';
+                    punishmentDesc.textContent = shooter ? 'مرّر المسدس للاعب التالي' : 'لا توجد عقوبة، استمر!';
 
                     state.wins++;
                     state.streak++;
                     state.firedChambers.push(state.currentChamber);
-                    addHistory('✅ فوز', 'نجاة', state.currentChamber + 1);
+                    ACH.unlock('first'); if (state.streak >= 5) ACH.unlock('streak5'); if (state.streak >= 10) ACH.unlock('streak10');
+                    if (isLast) ACH.unlock('last'); if (state.difficulty === 'nightmare') ACH.add('nightmare', 1);
+                    if (shooter) { state.pStats[shooter].safe++; state.turn = (state.turn + 1) % state.players.length; statusText.textContent = '✅ ' + shooter + ' نجا! الدور على ' + currentPlayer(); }
+                    addHistory('✅ فوز', (shooter ? shooter + ' - ' : '') + 'نجاة', state.currentChamber + 1);
+                    renderChips();
 
                     updateDisplay(false);
 
@@ -263,7 +319,9 @@
 
         // اختيار عقوبة عشوائية
         function getRandomPunishment() {
-            const pool = punishments[state.difficulty] || punishments.easy;
+            const base = punishments[state.difficulty] || punishments.easy;
+            const mine = state.customs.map(t => ({ name: '📝 ' + t, desc: 'عقوبة من تأليف الأصدقاء' }));
+            const pool = state.customs.length ? (state.customOnly ? mine : base.concat(mine)) : base;
             return pool[Math.floor(Math.random() * pool.length)];
         }
 
@@ -365,10 +423,11 @@
             punishmentText.textContent = 'في انتظار الدور...';
             punishmentText.className = 'punishment-text';
             punishmentDesc.textContent = 'ستظهر العقوبة عند الخسارة';
-            statusText.textContent = '🔄 جولة جديدة!';
+            statusText.textContent = state.players.length ? '🔄 جولة جديدة! الدور على ' + currentPlayer() : '🔄 جولة جديدة!';
             statusText.className = 'status-text';
             initChambers();
             updateUI();
+            renderChips();
         }
 
         // ---------- EFFECTS ----------
@@ -451,6 +510,30 @@
 
         // ---------- INIT ----------
         initChambers();
+
+        // restore the party from last time and wire the panel
+        (function initParty() {
+            const saved = LS.get('revolverParty');
+            const pIn = document.getElementById('playersInput'), cIn = document.getElementById('customInput'), cOnly = document.getElementById('customOnly');
+            if (saved) {
+                state.players = (saved.players || []).slice(0, 8); state.customs = saved.customs || []; state.customOnly = !!saved.customOnly;
+                state.players.forEach(n => state.pStats[n] = { safe: 0, hit: 0 });
+                pIn.value = state.players.join('، '); cIn.value = state.customs.join('\n'); cOnly.checked = state.customOnly;
+                renderChips();
+            }
+            document.getElementById('partyBtn').addEventListener('click', () => {
+                const p = document.getElementById('partyPanel'); p.style.display = p.style.display === 'none' ? 'block' : 'none';
+            });
+            document.getElementById('partySave').addEventListener('click', () => {
+                const players = parsePlayers(pIn.value);
+                if (players.length === 1) { statusText.textContent = '⚠️ أضف لاعبَين على الأقل أو اترك الخانة فارغة للعب الفردي'; return; }
+                setParty(players, parseCustoms(cIn.value), cOnly.checked);
+                document.getElementById('partyPanel').style.display = 'none';
+            });
+            document.getElementById('partyClear').addEventListener('click', () => { pIn.value = ''; setParty([], parseCustoms(cIn.value), cOnly.checked); });
+            document.getElementById('achBtn').addEventListener('click', () => ACH.openPanel());
+        })();
+        window.__rev = { state, setParty, parsePlayers, parseCustoms, fire, resetGame, ACH, getRandomPunishment, setDifficulty };
 
         // تفعيل الصوت عند النقر
         document.addEventListener('click', () => {

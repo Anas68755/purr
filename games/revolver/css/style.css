@@ -615,3 +615,14 @@
             }
         }
     
+
+/* === party mode === */
+.party-area{margin:10px 0;text-align:center}
+.party-head{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.player-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.chip{background:#16101f;border:2px solid #5a3d7a;color:#d9c7ff;border-radius:16px;padding:4px 10px;font-size:.62rem;line-height:1.5}
+.chip b{color:#ffcc66}.chip.turn{border-color:#ff4d4d;color:#fff;box-shadow:0 0 12px #ff4d4d99;transform:scale(1.06)}.chip.out{opacity:.85}
+.party-panel{margin:10px auto 0;max-width:420px;background:#120d1a;border:2px solid #5a3d7a;border-radius:12px;padding:10px;text-align:right}
+.party-panel label{display:block;font-size:.6rem;color:#ffcc66;margin:6px 0 3px}
+.party-panel input[type=text],.party-panel textarea{width:100%;box-sizing:border-box;background:#0a0710;color:#fff;border:2px solid #3b2a52;border-radius:8px;padding:7px;font:inherit;font-size:.7rem}
+.party-panel .chk{display:flex;gap:6px;align-items:center;cursor:pointer}.party-btns{display:flex;gap:8px;justify-content:center;margin-top:8px}
