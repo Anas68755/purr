@@ -7,6 +7,7 @@
 
 <link rel="stylesheet" href="css/style.css">
 <script src="../_shared/px-icons.js"></script>
+<script src="../_shared/achievements.js"></script>
 </head>
 
 <body>
@@ -22,6 +23,7 @@
         <div class="stat-item">🔥 السلسلة <span class="val gold" id="comboDisplay">0</span></div>
         <div class="stat-item">🎯 الدقة <span class="val green" id="accuracyDisplay">0%</span></div>
         <div class="stat-item">⏱️ الوقت <span class="val pink" id="timerDisplay">30</span>s</div>
+        <div class="stat-item" id="livesStat" style="display:none">❤️ الأرواح <span class="val pink" id="livesDisplay">3</span></div>
     </div>
 
     <!-- ===== شريط الوقت ===== -->
@@ -36,6 +38,15 @@
         <button class="diff-btn" data-diff="hard">🔴 صعب</button>
         <button class="diff-btn" data-diff="expert">💀 خبير</button>
     </div>
+
+    <!-- ===== أنماط اللعب ===== -->
+    <div class="difficulty" id="modeGroup">
+        <button class="diff-btn mode-btn active" data-mode="classic">⚡ كلاسيكي</button>
+        <button class="diff-btn mode-btn" data-mode="lives">❤️ ٣ أرواح</button>
+        <button class="diff-btn mode-btn" data-mode="daily" id="modeDailyBtn">📅 تحدي اليوم</button>
+        <button class="diff-btn" id="achBtn" title="الإنجازات">🏆</button>
+    </div>
+    <div class="legend">💎 ذهبي +٥ &nbsp; ❄️ +٣ ثوانٍ &nbsp; 💣 لا تضغطه!</div>
 
     <!-- ===== أنماط الإضاءة ===== -->
     <div class="light-style" id="styleGroup">

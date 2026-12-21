@@ -450,3 +450,14 @@ h1 {
     .btn-primary { padding: 8px 20px; font-size: 0.85rem; }
     .btn-secondary { padding: 6px 16px; font-size: 0.8rem; }
 }
+
+/* === modes, special keys === */
+.key{position:relative}
+.key .badge{position:absolute;top:-9px;right:-7px;font-size:20px;pointer-events:none;filter:drop-shadow(0 0 4px #000a);animation:badgeBob .5s infinite alternate}
+@keyframes badgeBob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.key.sp-gold{border-color:#ffd24d!important;box-shadow:0 0 18px #ffd24d}
+.key.sp-ice{border-color:#7fe0ff!important;box-shadow:0 0 18px #7fe0ff}
+.key.sp-bomb{border-color:#ff3b3b!important;box-shadow:0 0 18px #ff3b3b;animation:bombPulse .3s infinite alternate}
+@keyframes bombPulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+.legend{text-align:center;font-size:.78rem;opacity:.75;margin:-4px 0 8px}
+.mode-btn{flex:1}
