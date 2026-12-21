@@ -121,7 +121,7 @@
     }
     return {
       streak: st.streak, day: ((st.streak - 1) % 7) + 1,
-      claimable: st.claimed !== today,
+      get claimable() { return st.claimed !== today; },   // live: turns false right after reward()
       reward: function () { if (st.claimed === today) return false; st.claimed = today; write(key, st); return true; },
     };
   }

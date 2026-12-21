@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/style.css">
 <script>window.PX_EXTRA={"😴": "basket", "🧶": "green.string", "🍲": "bowl", "🔴": "ruby.staff", "🌿💨": "leaf2", "🐭": "cheese.grinder", "🗿": "golden.beetle", "🌌": "crystal.ball", "⚫": "black.pearl.ball", "📐": "item602", "⚒": "anvil", "🪮": "hide", "💤": "balloon", "⚙": "wheel", "🗡": "claws.glove", "👁‍🗨": "golden.eye", "🥷": "ninja.star", "🔱": "item181", "✋": "claws.glove"};</script>
 <script src="../_shared/px-icons.js"></script>
+<script src="../_shared/achievements.js"></script>
 </head>
 <body>
 
@@ -21,6 +22,8 @@
     <div class="hdr-stat">ALL-TIME<span id="hdrTotal">0</span></div>
     <div class="hdr-stat">PER SEC<span id="hdrCps">0</span></div>
   </div>
+  <button class="btn-icon" id="btnAch" title="Achievements">🏆</button>
+  <button class="btn-icon" id="btnDaily" title="Daily treat">🎁</button>
   <button class="btn-icon" id="btnMusic">🎵</button>
   <button class="btn-icon" id="btnReset">🔄</button>
 </header>
@@ -36,6 +39,8 @@
   </div>
   <div class="tab-pane" id="tab-upgrades"><div class="panel-title">✨ One-Time Upgrades (50 total)</div><div id="onceList"></div></div>
   <div class="tab-pane" id="tab-helpers"><div class="panel-title">🏠 Passive Helpers (25 total)</div><div id="buildingList"></div></div>
+  <div class="tab-pane" id="tab-aquarium"><div class="panel-title">🐟 Aquarium (41 species)</div><div id="aqBox"></div></div>
+  <div class="tab-pane" id="tab-lives"><div class="panel-title">❤ Nine Lives</div><div id="livesBox"></div></div>
   <div class="tab-pane" id="tab-companions"><div class="panel-title">⭐ Companion Cats (15 unique)</div><div id="companionList"></div><div class="small-stat">✨ Companions boost production for 30 seconds!</div></div>
 </div>
 
@@ -44,6 +49,8 @@
   <button class="tab-bar-btn" data-tab="tab-upgrades"><span class="tab-icon">✨</span>Upgrades<span class="tab-badge" id="badge-upgrades"></span></button>
   <button class="tab-bar-btn" data-tab="tab-helpers"><span class="tab-icon">🏠</span>Helpers<span class="tab-badge" id="badge-helpers"></span></button>
   <button class="tab-bar-btn" data-tab="tab-companions"><span class="tab-icon">⭐</span>Companions<span class="tab-badge" id="badge-companions"></span></button>
+  <button class="tab-bar-btn" data-tab="tab-aquarium"><span class="tab-icon">🐟</span>Aquarium</button>
+  <button class="tab-bar-btn" data-tab="tab-lives"><span class="tab-icon">❤</span>Lives<span class="tab-badge" id="badge-lives"></span></button>
 </nav>
 <div class="toast" id="toast"></div>
 

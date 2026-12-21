@@ -168,6 +168,8 @@
     purrs:0, totalPurrs:0, clickPower:1, cps:0, buildings:{}, owned:{}, evoIndex:0, clickMult:1, cpsMult:1,
     activeCompanion: null, companionEndTime:0,
     tempClickBuff:1, tempCpsBuff:1, tempBuffEnd:0,
+    // --- rebirth / aquarium / meta
+    lives:0, livesTotal:0, perks:{}, rebirths:0, runPurrs:0, fish:{}, nextCast:0, nextAuto:0, clicks:0,
   };
   try{ const s = localStorage.getItem('purrSaveInf'); if(s) Object.assign(G, JSON.parse(s)); }catch(e){}
   let resetting=false, lastSave=0;
@@ -180,10 +182,215 @@
   addEventListener('pagehide',()=>save(true));
   document.addEventListener('visibilitychange',()=>{ if(document.hidden) save(true); });
   
-  function buildingCost(b){ return Math.floor(b.baseCost * Math.pow(1.15, G.buildings[b.id]||0)); }
-  function buildingCps(b){ return (G.buildings[b.id]||0)*b.baseCps*G.cpsMult*personalMult; }
+  // =====================================================================
+  //  NEW SYSTEMS: Nine Lives (rebirth), Aquarium, achievements, daily treat
+  // =====================================================================
+  const lvl = id => (G.perks && G.perks[id]) || 0;
+  const px = (n, size, fb) => (window.PX && PX.has(n)) ? PX.html(n, size) : (fb || '');
+  let aqCache = null;
+  const lifeMult = () => 1 + 0.25 * (G.livesTotal || 0);
+  const cpsBoost = () => lifeMult() * (1 + aquariumBonus()) * (1 + 0.5 * lvl('purrfield'));
+  const clickBoost = () => lifeMult() * (1 + 0.5 * lvl('claws'));
+
+  // ---- perks bought with Lives
+  const HEAD = [0, 1e3, 1e5, 1e7, 1e9];
+  const PERKS = [
+    { id:'head', name:'Head Start', icon:'pile.of.coins', max:4, cost:[2,6,15,40], desc:l=>'Begin each run with '+fmtNum(HEAD[Math.min(l+1,4)])+' purrs' },
+    { id:'claws', name:'Eternal Claws', icon:'claws.glove', max:5, cost:[2,4,8,16,32], desc:l=>'+50% click power (now +'+50*l+'%)' },
+    { id:'purrfield', name:'Purr Field', icon:'campfire', max:5, cost:[2,4,8,16,32], desc:l=>'+50% production (now +'+50*l+'%)' },
+    { id:'discount', name:'Haggling Whiskers', icon:'pack.of.money', max:5, cost:[3,6,12,24,48], desc:l=>'Helpers cost 3% less (now -'+3*l+'%)' },
+    { id:'luck', name:'Lucky Bait', icon:'clover', max:3, cost:[4,8,16], desc:l=>'Rarer fish bite more often (level '+l+')' },
+    { id:'offline', name:'Cozy Naps', icon:'sand.watch', max:4, cost:[3,6,12,24], desc:l=>'Offline earnings cap +1 hour (now '+(2+l)+'h)' },
+    { id:'compo', name:'Loyal Friends', icon:'crystal.ball', max:3, cost:[5,10,20], desc:l=>'Companions stay +10s (now +'+10*l+'s)' },
+    { id:'events', name:'Event Magnet', icon:'gift1', max:3, cost:[4,8,16], desc:l=>'Random events 20% sooner (now '+20*l+'%)' },
+  ];
+  function livesGain(){ const x = Math.log10(Math.max(1, G.runPurrs)) - 5; return x <= 0 ? 0 : Math.floor(Math.pow(x, 1.6)); }
+  function doRebirth(gain){
+    G.lives += gain; G.livesTotal += gain; G.rebirths++;
+    G.purrs = HEAD[lvl('head')]; G.runPurrs = 0; G.buildings = {}; G.owned = {}; G.clickMult = 1; G.cpsMult = 1;
+    G.activeCompanion = null; G.companionEndTime = 0; G.tempClickBuff = 1; G.tempCpsBuff = 1; G.tempBuffEnd = 0;
+    panelSig = ''; buildUpgradePanel(); buildBuildingPanel(); buildCompanionPanel(); buildLivesPanel(); updateUI();
+    toast('❤ Reborn! +' + gain + ' Lives (everything +' + 25 * gain + '%)'); playSfx(); save(true); checkAch();
+  }
+  function rebirth(){
+    const gain = livesGain();
+    if(gain < 1){ toast('Earn 1,000,000 purrs in this run to be reborn.'); return; }
+    if(confirm('Rebirth?\nYou lose purrs, helpers and upgrades (the aquarium and your Lives stay).\nYou gain ' + gain + ' Lives = +' + 25*gain + '% to everything.')) doRebirth(gain);
+  }
+  function buyPerk(p){
+    const l = lvl(p.id); if(l >= p.max) return;
+    const c = p.cost[l]; if(G.lives < c){ toast('Need ' + c + ' Lives.'); return; }
+    G.lives -= c; G.perks[p.id] = l + 1; buildLivesPanel(); updateUI(); toast(p.name + ' → level ' + (l+1)); playSfx(); save(true); checkAch();
+  }
+  function buildLivesPanel(){
+    const box = document.getElementById('livesBox'); if(!box) return;
+    const gain = livesGain();
+    box.innerHTML = '';
+    const card = document.createElement('div'); card.className = 'life-card';
+    card.innerHTML = '<div class="big">' + px('heart', 20, '❤') + ' ' + G.lives + ' Lives</div>' +
+      '<div class="sub">Total earned: ' + G.livesTotal + ' → everything ×' + lifeMult().toFixed(2) + ' · Rebirths: ' + G.rebirths + '<br>This run: ' + fmtNum(G.runPurrs) + ' purrs</div>' +
+      '<button class="life-btn" id="btnRebirth"' + (gain < 1 ? ' disabled' : '') + '>' + (gain < 1 ? 'REBIRTH (needs 1M purrs)' : 'REBIRTH +' + gain + ' LIVES') + '</button>';
+    box.appendChild(card);
+    card.querySelector('#btnRebirth').onclick = rebirth;
+    PERKS.forEach(p => {
+      const l = lvl(p.id), maxed = l >= p.max, c = maxed ? 0 : p.cost[l];
+      const b = document.createElement('button'); b.className = 'once-btn' + (!maxed && G.lives >= c ? ' affordable' : ''); b.disabled = maxed;
+      b.innerHTML = '<div class="once-icon">' + px(p.icon, 32, '★') + '</div><div class="once-info"><div class="once-name">' + p.name + '</div><div class="once-desc">' + p.desc(maxed ? l - 1 : l) + '</div>' +
+        '<div class="pips">' + Array.from({length:p.max}, (_, i) => '<i class="' + (i < l ? 'on' : '') + '"></i>').join('') + '</div>' +
+        '<div class="once-cost">' + (maxed ? 'MAX' : c + ' Lives') + '</div></div>';
+      if(!maxed) b.onclick = () => buyPerk(p);
+      box.appendChild(b);
+    });
+    document.getElementById('badge-lives').classList.toggle('show', gain >= 1 && G.runPurrs > 0 && !document.getElementById('tab-lives').classList.contains('active'));
+  }
+
+  // ---- aquarium: 41 species from the pixel icon pack
+  const RARITY = [
+    { name:'Common',    w:60, secs:10,  bonus:0.01, set:0.25 },
+    { name:'Uncommon',  w:28, secs:30,  bonus:0.02, set:0.5 },
+    { name:'Rare',      w:10, secs:120, bonus:0.04, set:1 },
+    { name:'Legendary', w:2,  secs:600, bonus:0.10, set:2 },
+  ];
+  const FISH = [
+    ['chrimp2','Pink Shrimp',0],['item1044','Sardine',0],['item1046','Spiny Crab',0],['item1047','Silver Minnow',0],['item1050','Pale Perch',0],['item1052','Needlefish',0],
+    ['item1053','River Trout',0],['item1057','Teal Darter',0],['item1064','Grey Carp',0],['item1065','Blue Dart',0],['item1066','Mud Catfish',0],['item1072','Blue Tang',0],
+    ['item1076','Ghost Minnow',0],['item1079','Cave Fish',0],['item1100','Slate Sprat',0],['fish.bone','Old Fishbone',0],
+    ['item1045','Crawfish',1],['item1048','Spotted Grouper',1],['item1054','Green Bass',1],['item1056','Marsh Eel',1],['item1067','Tiger Fish',1],['item1071','Reed Seahorse',1],
+    ['item1075','Brown Lobster',1],['item1077','Clownfish',1],['item1078','Ocean Perch',1],['white.fish','Beluga Pup',1],
+    ['item1051','Koi',2],['item1055','Moon Jelly',2],['item1060','Stingray',2],['item1063','Parrotfish',2],['item1069','Rainbow Trout',2],['item1073','Pink Snapper',2],
+    ['item1074','Golden Carp',2],['piranha','Piranha',2],['shark1','Reef Shark',2],['golden.fish','Goldfish',2],
+    ['demon.fish','Demon Fish',3],['piranha2','Abyssal Piranha',3],['shark2','Hammerhead',3],['shark3','Tiger Shark',3],['item1049','Mythic Rainbowfish',3],
+  ].map(a => ({ id:a[0], icon:a[0], name:a[1], r:a[2] }));
+  function aquariumBonus(){
+    if(aqCache !== null) return aqCache;
+    let b = 0;
+    RARITY.forEach((r, ri) => {
+      const sp = FISH.filter(f => f.r === ri); let all = true;
+      sp.forEach(f => { if(G.fish[f.id]) b += r.bonus; else all = false; });
+      if(all && sp.length) b += r.set;
+    });
+    return (aqCache = b);
+  }
+  const speciesCaught = () => FISH.filter(f => G.fish[f.id]).length;
+  function pickRarity(){
+    const luck = lvl('luck'), mul = [1, 1 + 0.3*luck, 1 + 0.6*luck, 1 + 1.0*luck];
+    const w = RARITY.map((r, i) => r.w * mul[i]), t = w.reduce((a, b) => a + b, 0);
+    let x = Math.random() * t; for(let i = 0; i < w.length; i++){ x -= w[i]; if(x < 0) return i; }
+    return 0;
+  }
+  function castLine(auto){
+    const now = Date.now();
+    if(!auto && now < G.nextCast){ toast('The line is still drying…'); return null; }
+    const ri = pickRarity(), pool = FISH.filter(f => f.r === ri), f = pool[Math.floor(Math.random() * pool.length)];
+    const first = !G.fish[f.id]; G.fish[f.id] = (G.fish[f.id] || 0) + 1; aqCache = null;
+    const reward = Math.max(25 * (ri + 1), totalCps() * getCpsMult() * RARITY[ri].secs);
+    G.purrs += reward; if(!auto) G.nextCast = now + 12000;
+    toast((auto ? 'Auto-fish: ' : '') + f.name + ' (' + RARITY[ri].name + ')' + (first ? ' — NEW species!' : '') + ' +' + fmtNum(reward) + ' purrs');
+    if(first) playSfx();
+    updateUI(); buildAquariumPanel(); checkAch();
+    return { fish: f, rarity: ri, first, reward };
+  }
+  function buildAquariumPanel(){
+    const box = document.getElementById('aqBox'); if(!box) return;
+    const pond = G.buildings.fish || 0;
+    box.innerHTML = '<div class="aq-top"><div class="t"><b>' + speciesCaught() + '/' + FISH.length + '</b> species · production <b>+' + Math.round(aquariumBonus()*100) + '%</b><br>' +
+      'Each new species boosts production; completing a rarity gives a big bonus.' + (pond ? '<br>🐟 Fish Ponds auto-cast for you (×' + pond + ').' : '<br>Buy a Fish Pond helper to auto-fish.') + '</div>' +
+      '<button class="life-btn" id="btnCast">CAST LINE</button></div>';
+    box.querySelector('#btnCast').onclick = () => castLine(false);
+    RARITY.forEach((r, ri) => {
+      const sp = FISH.filter(f => f.r === ri), got = sp.filter(f => G.fish[f.id]).length;
+      const h = document.createElement('div'); h.className = 'aq-rar'; h.textContent = r.name.toUpperCase() + '  ' + got + '/' + sp.length + '  (+' + Math.round(r.bonus*100) + '% each, set +' + Math.round(r.set*100) + '%)';
+      box.appendChild(h);
+      const g = document.createElement('div'); g.className = 'aq-grid';
+      sp.forEach(f => {
+        const n = G.fish[f.id] || 0;
+        const c = document.createElement('div'); c.className = 'aq-cell r' + ri + (n ? '' : ' lock'); c.title = n ? f.name : '???';
+        c.innerHTML = px(f.icon, 32, '🐟') + (n ? '<span class="n">×' + n + '</span>' : '') + '<div>' + (n ? f.name : '???') + '</div>';
+        g.appendChild(c);
+      });
+      box.appendChild(g);
+    });
+    refreshCast();
+  }
+  function refreshCast(){
+    const b = document.getElementById('btnCast'); if(!b) return;
+    const left = Math.ceil((G.nextCast - Date.now()) / 1000);
+    b.disabled = left > 0; b.textContent = left > 0 ? 'WAIT ' + left + 's' : 'CAST LINE';
+  }
+  setInterval(refreshCast, 500);
+  setInterval(() => {   // Fish Ponds fish on their own
+    const pond = G.buildings.fish || 0; if(!pond) return;
+    const now = Date.now(); if(!G.nextAuto) G.nextAuto = now + 60000;
+    if(now >= G.nextAuto){ G.nextAuto = now + 60000 / (1 + Math.min(pond, 50) / 5); castLine(true); }
+  }, 1000);
+
+  // ---- achievements
+  const ACH_LIST = [
+    { id:'click_100', name:'Warming Up', desc:'Pet the cat 100 times', icon:'claws.glove', goal:100 },
+    { id:'click_5000', name:'Click Machine', desc:'Pet the cat 5,000 times', icon:'item62', goal:5000 },
+    { id:'first_helper', name:'Home Sweet Home', desc:'Own a helper', icon:'basket' },
+    { id:'helpers_10', name:'Cat Mansion', desc:'Own 10 different helpers', icon:'chess.castle', goal:10 },
+    { id:'upgrades_10', name:'Tinkerer', desc:'Buy 10 upgrades', icon:'wheel', goal:10 },
+    { id:'companion', name:'Best Friends', desc:'Call a companion cat', icon:'crystal.ball' },
+    { id:'million', name:'Millionaire', desc:'Collect 1,000,000 purrs in total', icon:'pile.of.coins' },
+    { id:'trillion', name:'Trillionaire', desc:'Collect 1e12 purrs in total', icon:'item551' },
+    { id:'evo10', name:'Star Eater', desc:'Evolve to stage 10', icon:'crown' },
+    { id:'rebirth1', name:'Second Life', desc:'Be reborn for the first time', icon:'heart' },
+    { id:'rebirth9', name:'Nine Lives', desc:'Be reborn 9 times', icon:'real.heart', goal:9 },
+    { id:'perk', name:'Tail Upgrade', desc:'Buy a Nine Lives perk', icon:'clover' },
+    { id:'fish1', name:'First Catch', desc:'Catch your first fish', icon:'golden.fish' },
+    { id:'fish20', name:'Angler', desc:'Discover 20 fish species', icon:'item1054', goal:20 },
+    { id:'fish_all', name:'Aquarium Master', desc:'Discover all 41 species', icon:'trophy', goal:41 },
+    { id:'legend', name:'Legendary Catch', desc:'Catch a legendary fish', icon:'demon.fish' },
+    { id:'streak7', name:'Loyal Cat', desc:'Claim the daily treat 7 days in a row', icon:'gift1', secret:true },
+  ];
+  const ACH = window.Achievements ? Achievements.create({ game:'purr', title:'Achievements', list:ACH_LIST }) : { unlock(){}, set(){}, add(){}, has(){ return false; }, openPanel(){} };
+  function checkAch(){
+    ACH.set('click_100', G.clicks); ACH.set('click_5000', G.clicks);
+    const types = BUILDINGS.filter(b => G.buildings[b.id]).length;
+    if(types >= 1) ACH.unlock('first_helper'); ACH.set('helpers_10', types);
+    ACH.set('upgrades_10', Object.keys(G.owned).filter(k => G.owned[k]).length);
+    if(G.totalPurrs >= 1e6) ACH.unlock('million'); if(G.totalPurrs >= 1e12) ACH.unlock('trillion');
+    if(G.evoIndex >= 10) ACH.unlock('evo10');
+    if(G.rebirths >= 1) ACH.unlock('rebirth1'); ACH.set('rebirth9', G.rebirths);
+    if(Object.keys(G.perks).some(k => G.perks[k] > 0)) ACH.unlock('perk');
+    const sc = speciesCaught(); if(sc >= 1) ACH.unlock('fish1'); ACH.set('fish20', sc); ACH.set('fish_all', sc);
+    if(FISH.some(f => f.r === 3 && G.fish[f.id])) ACH.unlock('legend');
+  }
+  setInterval(checkAch, 2000);
+  setInterval(() => { if(document.getElementById('tab-lives').classList.contains('active') || livesGain() >= 1) buildLivesPanel(); }, 3000);
+  document.getElementById('btnAch').onclick = () => ACH.openPanel();
+
+  // ---- daily treat
+  const DAILY = window.Achievements ? Achievements.daily('purr') : { streak:1, day:1, claimable:false, reward(){ return false; } };
+  const btnDaily = document.getElementById('btnDaily');
+  const syncDaily = () => btnDaily.classList.toggle('ready', !!DAILY.claimable);
+  btnDaily.onclick = () => {
+    if(!DAILY.claimable){ toast('🎁 Come back tomorrow! Streak: ' + DAILY.streak + ' day(s)'); return; }
+    const day = DAILY.day, mins = [1, 2, 4, 8, 15, 30, 60][day - 1];
+    const gain = Math.max(500 * day, totalCps() * getCpsMult() * 60 * mins);
+    if(!DAILY.reward()) return;
+    G.purrs += gain; let extra = '';
+    if(day === 7){ G.lives++; G.livesTotal++; extra = ' + 1 Life!'; }
+    if(DAILY.streak >= 7) ACH.unlock('streak7');
+    toast('🎁 Day ' + day + ' treat: +' + fmtNum(gain) + ' purrs' + extra); playSfx(); updateUI(); buildLivesPanel(); syncDaily(); save(true);
+  };
+  syncDaily();
+
+  // ---- fix: companions that were active when the page was reloaded
+  function restoreCompanion(){
+    if(!G.activeCompanion) return;
+    const c = COMPANIONS.find(x => x.id === G.activeCompanion);
+    if(!c){ G.activeCompanion = null; return; }
+    const end = () => { if(G.activeCompanion === c.id){ G.clickMult /= c.clickMult; G.cpsMult /= c.cpsMult; G.activeCompanion = null; updateUI(); toast('😿 ' + c.name + ' left... buffs are gone.'); } };
+    const left = G.companionEndTime - Date.now();
+    if(left <= 0) end(); else setTimeout(end, left);
+  }
+  window.__purr = { get G(){ return G; }, doRebirth, rebirth, livesGain, buyPerk, PERKS, castLine, FISH, RARITY, aquariumBonus, checkAch, ACH, DAILY, btnDaily, lifeMult, cpsBoost, clickBoost, totalCps, getClickPower, buildingCost, BUILDINGS, buyBuilding, buildLivesPanel, buildAquariumPanel, restoreCompanion, COMPANIONS, activateCompanion };
+  function buildingCost(b){ return Math.floor(b.baseCost * Math.pow(1.15, G.buildings[b.id]||0) * (1 - 0.03*lvl('discount'))); }
+  function buildingCps(b){ return (G.buildings[b.id]||0)*b.baseCps*G.cpsMult*personalMult*cpsBoost(); }
   function totalCps(){ return BUILDINGS.reduce((s,b)=>s+buildingCps(b),0); }
-  function getClickPower(){ return Math.floor(G.clickMult * personalMult * G.tempClickBuff); }
+  function getClickPower(){ return Math.floor(G.clickMult * personalMult * G.tempClickBuff * clickBoost()); }
   function getCpsMult(){ return G.cpsMult * G.tempCpsBuff; }
   function startTempBuff(type, mult, durationSec){
     if(type==='click'){ G.tempClickBuff = mult; G.tempBuffEnd = Date.now() + durationSec*1000; }
@@ -198,11 +405,12 @@
     if(G.purrs < c.cost){ toast(`Need ${fmtNum(c.cost)} purrs!`); return; }
     G.purrs -= c.cost;
     G.activeCompanion = c.id;
-    G.companionEndTime = Date.now() + c.duration*1000;
+    const dur = c.duration + 10*lvl('compo');
+    G.companionEndTime = Date.now() + dur*1000;
     G.clickMult *= c.clickMult;
     G.cpsMult *= c.cpsMult;
     updateUI();
-    toast(`✨ ${c.name} appears! +${c.clickMult}x clicks, +${c.cpsMult}x production for ${c.duration}s`);
+    toast(`✨ ${c.name} appears! +${c.clickMult}x clicks, +${c.cpsMult}x production for ${dur}s`);
     playSfx();
     setTimeout(()=>{
       if(G.activeCompanion===c.id){
@@ -212,11 +420,13 @@
         updateUI();
         toast(`😿 ${c.name} left... buffs are gone.`);
       }
-    }, c.duration*1000);
+    }, dur*1000);
+    ACH.unlock('companion');
     buildCompanionPanel();
   }
   
-  let nextEventTime = Date.now() + 45000 + Math.random()*45000;
+  const evGap = () => (45000 + Math.random()*45000) * (1 - 0.2*lvl('events'));
+  let nextEventTime = Date.now() + evGap();
   setInterval(()=>{
     if(!document.hasFocus()) return;
     if(Date.now()>=nextEventTime){
@@ -224,7 +434,7 @@
       ev.effect();
       toast(ev.msg);
       playSfx();
-      nextEventTime = Date.now() + 45000 + Math.random()*45000;
+      nextEventTime = Date.now() + evGap();
     }
   }, 5000);
   
@@ -325,8 +535,9 @@
   const catEmoji = document.getElementById('catEmoji');
   catEmoji.addEventListener('pointerdown',e=>{
     e.preventDefault();
+    G.clicks++;
     let earn = Math.max(1, Math.floor(getClickPower()));
-    G.purrs += earn; G.totalPurrs += earn;
+    G.purrs += earn; G.totalPurrs+=earn; G.runPurrs+=earn;
     playSfx();
     catEmoji.style.transform = 'scale(0.92)';
     setTimeout(()=>{ catEmoji.style.transform = 'scale(1)'; }, 100);
@@ -356,7 +567,7 @@
   document.getElementById('btnReset').onclick=()=>{ if(confirm('Reset game? All progress lost!')){ resetting=true; localStorage.removeItem('purrSaveInf'); location.reload(); } };
   
   let lastTick=Date.now();
-  setInterval(()=>{ let now=Date.now(), dt=(now-lastTick)/1000; lastTick=now; let earn = totalCps() * getCpsMult() * dt; if(earn>0){ G.purrs+=earn; G.totalPurrs+=earn; checkEvolution(); updateUI(); } save(); }, 100);
+  setInterval(()=>{ let now=Date.now(), dt=(now-lastTick)/1000; lastTick=now; let earn = totalCps() * getCpsMult() * dt; if(earn>0){ G.purrs+=earn; G.totalPurrs+=earn; G.runPurrs+=earn; checkEvolution(); updateUI(); } save(); }, 100);
   function toast(msg){ let el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2500); }
   function fmtNum(n,dec=0){ if(n>=1e15){ const S=['Qa','Qi','Sx','Sp','Oc','No','Dc']; let i=-1; while(n>=1e3&&i<S.length-1){ n/=1e3; i++; } return (n/1e3).toFixed(1)+S[Math.max(0,i)]; } if(n>=1e12) return (n/1e12).toFixed(1)+'T'; if(n>=1e9) return (n/1e9).toFixed(1)+'B'; if(n>=1e6) return (n/1e6).toFixed(1)+'M'; if(n>=1e3) return (n/1e3).toFixed(1)+'K'; if(dec>0) return n.toFixed(dec); return Math.floor(n).toString(); }
   
@@ -370,11 +581,14 @@
       if(target==='tab-upgrades') document.getElementById('badge-upgrades').classList.remove('show');
       if(target==='tab-helpers') document.getElementById('badge-helpers').classList.remove('show');
       if(target==='tab-companions') document.getElementById('badge-companions').classList.remove('show');
+      if(target==='tab-lives'){ document.getElementById('badge-lives').classList.remove('show'); buildLivesPanel(); }
+      if(target==='tab-aquarium') buildAquariumPanel();
     });
   });
   
-  function init(){
-    buildUpgradePanel(); buildBuildingPanel(); buildCompanionPanel();
+    function init(){
+    restoreCompanion();
+    buildUpgradePanel(); buildBuildingPanel(); buildCompanionPanel(); buildLivesPanel(); buildAquariumPanel();
     updateUI();
     refreshPanels();
     let pref=null; try{pref=localStorage.getItem('purrMusicPref');}catch(e){}
@@ -385,8 +599,8 @@
     }
     // offline progress: up to 2 hours of passive income
     if(G.lastSeen){
-      const secs=Math.min((Date.now()-G.lastSeen)/1000,7200), gain=totalCps()*getCpsMult()*secs;
-      if(gain>=1){ G.purrs+=gain; G.totalPurrs+=gain; checkEvolution(); updateUI(); toast(`😺 While you were away: +${fmtNum(gain)} purrs`); }
+      const secs=Math.min((Date.now()-G.lastSeen)/1000,7200+3600*lvl('offline')), gain=totalCps()*getCpsMult()*secs;
+      if(gain>=1){ G.purrs+=gain; G.totalPurrs+=gain; G.runPurrs+=gain; checkEvolution(); updateUI(); toast(`😺 While you were away: +${fmtNum(gain)} purrs`); }
     }
   }
   init();

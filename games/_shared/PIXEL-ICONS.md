@@ -23,5 +23,16 @@ iPhone Safari has no page-fullscreen API, so there it does nothing (use "Add to 
 
 Used by: survivor-ar, survivor, voidbreaker, purch, tiktak, echo, bat-in-the-shadows.
 
+## `achievements.js`
+Achievements (toast + panel, optional progress goals, secret ones) and a daily-streak helper. Everything lives in `localStorage` (`ach:<game>`, `daily:<game>`).
+
+```js
+const A = Achievements.create({ game:'crown', list:[{ id:'first', name:'First Blood', desc:'Defeat an enemy', icon:'item4' },
+                                                     { id:'rich', name:'Hoarder', desc:'Hold 500 gold', icon:'pile.of.coins', goal:500 }] });
+A.unlock('first'); A.set('rich', gold); A.add('kills'); A.openPanel();
+const d = Achievements.daily('purr');   // { streak, day (1-7), claimable (live), reward() }
+```
+Used by: crown-of-tiny-realms, purr-clicker, calc-chall.
+
 ## Credits
 Icon pack: supplied by the repo owner (please keep its license file next to the atlas if it has one). Extra tiles: Kenney "Tiny" packs (CC0).

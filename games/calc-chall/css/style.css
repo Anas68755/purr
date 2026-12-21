@@ -328,3 +328,13 @@ body::before {
   .game-over-text { font-size: 1.5rem; }
   .leaderboard-item { font-size: 0.75rem; }
 }
+
+/* === modes, power-ups, achievements === */
+.mode-bar{display:flex;gap:8px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+.mode-btn{font:700 13px 'Segoe UI',sans-serif;color:#ffcc77;background:#0e1625;border:2px solid #ff884d;border-radius:20px;padding:7px 14px;cursor:pointer}
+.mode-btn.on{background:#ff5e3a;color:#fff;box-shadow:0 0 12px #ff5e3a99}.mode-btn:active{transform:scale(.96)}
+.power-bar{display:flex;gap:10px;justify-content:center;margin:0 0 14px}
+.pw{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:72px;padding:6px 10px;background:#0e1625;color:#ffcc77;border:2px solid #ff884d;border-radius:16px;cursor:pointer;font:700 11px 'Segoe UI',sans-serif}
+.pw .ic{font-size:26px;line-height:1}.pw b{font-size:15px;color:#fff}.pw small{opacity:.7;font-size:9px;letter-spacing:.06em}
+.pw:disabled{opacity:.35;cursor:default}.pw.on{box-shadow:0 0 14px #5ad1ff;border-color:#5ad1ff}.pw.new{animation:pwPop .5s}
+@keyframes pwPop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}

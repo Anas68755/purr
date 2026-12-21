@@ -6,9 +6,15 @@
 <title>🔥 Math Challenge · 5 Lives 🔥</title>
 <link rel="stylesheet" href="css/style.css">
 <script src="../_shared/px-icons.js"></script>
+<script src="../_shared/achievements.js"></script>
 </head>
 <body>
 <div class="game-container" id="gameContainer">
+  <div class="mode-bar">
+    <button class="mode-btn on" id="modeClassic" type="button">Classic</button>
+    <button class="mode-btn" id="modeDaily" type="button">Daily Challenge</button>
+    <button class="mode-btn" id="btnAch" type="button" title="Achievements">🏆</button>
+  </div>
   <div class="lives-area" id="livesArea">❤️ ❤️ ❤️ ❤️ ❤️</div>
   <div class="question-card">
     <div class="question-text" id="questionText">0 + 0 = ?</div>
@@ -26,6 +32,11 @@
     <div class="stat">🏆 HIGHEST <span id="highScore">0</span></div>
   </div>
 
+  <div class="power-bar" id="powerBar">
+    <button class="pw" id="pwTime" type="button" title="+5 seconds (T)"><span class="ic"></span><b>0</b><small>+5s</small></button>
+    <button class="pw" id="pwSkip" type="button" title="Skip this question (S)"><span class="ic"></span><b>0</b><small>SKIP</small></button>
+    <button class="pw" id="pwShield" type="button" title="Block the next mistake (H)"><span class="ic"></span><b>0</b><small>SHIELD</small></button>
+  </div>
   <div class="calculator">
     <div class="display" id="calcDisplay">0</div>
     <div class="button-grid">
