@@ -77,3 +77,18 @@ games/
 ```
 
 النسخ أحادية الملف القديمة (`games/<name>.html`) أصبحت الآن صفحات تحويل صغيرة تشير إلى المجلدات الجديدة، لذا كل الروابط القديمة تعمل. كانت `clash/` و `horror/` منذ البداية لعبتين متعددتَي الملفات ولم تُلمس؛ ولم يعد أي صفحة تشير إلى مُحمّل الفصل المشترك القديم (`games/_runtime/`) وقد حُذف.
+
+## Icon pack permission (to do)
+
+The shared icons in `games/_shared/px-icons.png` are **not yet cleared**. Some are from [Kenney](https://kenney.nl/) (CC0: free to publish and sell). The source of the others is unknown, so do not sell a build that includes the atlas until this is filled in.
+
+1. **Find the source** of each group of icons (download history, the original `k.zip`, a reverse image search).
+2. **Check the license** allows: publishing in a public repo, commercial use and changes. "Free to download" alone is not enough.
+3. **Keep proof:** save the license file or the author's reply in `games/_shared/licenses/`.
+4. **Record it** in the table below, with any credit the author asks for.
+5. **If a source can't be found,** replace those icons before selling.
+
+| Icons | Source link | License | Credit required | Proof file |
+|---|---|---|---|---|
+| Kenney icons (list the names) | https://kenney.nl/ | CC0 | No | |
+| Others | | | | |

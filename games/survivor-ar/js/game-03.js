@@ -825,7 +825,7 @@ UI.buildCodex = function () {
     if (ok && tab === 'artifacts') { sub = artDesc(it); if (it.rar) sub = t(RAR_K[it.rar]) + ' • ' + sub; }
     else if (ok && (tab === 'enemies' || tab === 'bosses')) {
       sub = 'HP ' + U.num(it.hp) + ' • ' + (ar ? 'ضرر' : 'dmg') + ' ' + U.num(it.dmg || 0);
-      if (it.weak) sub += '<br><span style="font-size:.9em">' + t('weakTo') + ': <b style="color:' + (Data.SCHOOLS[it.weak] ? Data.SCHOOLS[it.weak].color : '#fff') + '">' + (ar ? Data.SCHOOLS[it.weak].ar : Data.SCHOOLS[it.weak].en) + '</b> • ' + t('resistsTo') + ': <b style="color:' + (Data.SCHOOLS[it.resist] ? Data.SCHOOLS[it.resist].color : '#fff') + '">' + (ar ? Data.SCHOOLS[it.resist].ar : Data.SCHOOLS[it.resist].en) + '</b></span>';
+      if (Data.SCHOOLS[it.weak] && Data.SCHOOLS[it.resist]) sub += '<br><span style="font-size:.9em">' + t('weakTo') + ': <b style="color:' + (Data.SCHOOLS[it.weak] ? Data.SCHOOLS[it.weak].color : '#fff') + '">' + (ar ? Data.SCHOOLS[it.weak].ar : Data.SCHOOLS[it.weak].en) + '</b> • ' + t('resistsTo') + ': <b style="color:' + (Data.SCHOOLS[it.resist] ? Data.SCHOOLS[it.resist].color : '#fff') + '">' + (ar ? Data.SCHOOLS[it.resist].ar : Data.SCHOOLS[it.resist].en) + '</b></span>';
     } else if (ok) sub = (it.school ? (ar ? Data.SCHOOLS[it.school].ar : Data.SCHOOLS[it.school].en) : '');
     el.innerHTML = '<div class="nm" style="color:' + (ok ? col : '#5a6280') + '">' + (ok ? (ar ? it.ar : it.en) : t('codexLocked')) + '</div><div class="ds">' + (ok ? sub : t('undiscovered')) + '</div>';
     box.appendChild(el);
