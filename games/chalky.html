@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Chalky</title>
+<html lang="en"><head><meta charset="utf-8"><title>Dustlings</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>html,body{margin:0;height:100%;background:#2c2f30;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}canvas{display:block;width:100%;height:100%;touch-action:none}#tw{position:fixed;inset:0;pointer-events:none;display:none;z-index:5;font-family:Roboto,Arial,sans-serif;color:#e8e8e8;text-shadow:0 1px 3px #000}
 #tw.on{display:block}#tp{position:absolute;top:70px;left:0;right:0;max-width:440px;margin:0 auto;padding:0 20px;box-sizing:border-box;pointer-events:none}
@@ -11,7 +11,7 @@
 #mic.on{background:#9ccc3c}#rst{margin-top:14px}
 </style></head>
 <body><canvas id="c"></canvas>
-<div id="tw"><div id="tp"><h2>A few tweaks...</h2><h3>Microphone input</h3>
+<div id="tw"><div id="tp"><h2>Chalk box</h2><h3>Microphone input</h3>
 <div class="row"><span>Dance to mic input</span><button id="mic">OFF</button></div>
 <label>Mic sensitivity<input type="range" id="sens" min="0" max="1" step="0.01"></label>
 <h3>Physics</h3>
@@ -19,7 +19,7 @@
 <label>Spring damping<input type="range" id="damp" min="0" max="1" step="0.01"></label>
 <label>Floor / wall friction<input type="range" id="fric" min="0" max="1" step="0.01"></label>
 <button id="rst">Reset physics</button></div></div>
-<script>window.onerror=function(m,u,l,c){var d=document.createElement('pre');d.style.cssText='position:fixed;left:0;top:0;right:0;z-index:99;margin:0;padding:8px;background:#400;color:#fff;font:12px monospace;white-space:pre-wrap';d.textContent='Chalky error: '+m+' (line '+l+':'+c+')';document.body.appendChild(d)};</script>
+<script>window.onerror=function(m,u,l,c){var d=document.createElement('pre');d.style.cssText='position:fixed;left:0;top:0;right:0;z-index:99;margin:0;padding:8px;background:#400;color:#fff;font:12px monospace;white-space:pre-wrap';d.textContent='Dustlings error: '+m+' (line '+l+':'+c+')';document.body.appendChild(d)};</script>
 <script>
 (()=>{
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -36,6 +36,7 @@ BONES.forEach(b=>b[2]=Math.hypot(POSE[b[0]][0]-POSE[b[1]][0],POSE[b[0]][1]-POSE[
 const MAXS=9; // max stretch (x rest length) before a bone goes rigid
 BONES.forEach(b=>{if(b[4])b[3]*=.6}); // softer visible bones = rubbery chalk
 
+const lines=[],COLS=['246,246,238','255,170,190','150,200,255','255,225,130','170,235,170','255,180,120'];
 let figs=[],puffs=[],touches=new Map(),lastTap=null;
 let G={x:0,y:1},Gt={x:0,y:1},U={x:0,y:-1},gAng=0;
 let sensorOK=false,needsPerm=false,permGranted=false,fallback=false,seedCtr=1;
@@ -47,7 +48,7 @@ function Fig(hx,hy,vx,vy){
     const x=hx+r.x*POSE[i][0]*S+U.x*POSE[i][1]*S,y=hy+r.y*POSE[i][0]*S+U.y*POSE[i][1]*S;
     p.push({x,y,px:x-(vx||0),py:y-(vy||0),pin:false,pinx:0,piny:0,r:i?S*.1:S*.3});
   }
-  return {p,seed:seedCtr++*13.37,imp:0,hitSp:0,stretch:1,x0:0,x1:0,y0:0,y1:0};
+  return {p,seed:seedCtr++*13.37,c:(seedCtr-2)%COLS.length,imp:0,hitSp:0,stretch:1,x0:0,x1:0,y0:0,y1:0};
 }
 function puff(x,y,n){if(puffs.length>260)return;for(let i=0;i<n;i++){const a=Math.random()*PI*2,s=Math.random()*2.2+.3;puffs.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-.3,l:1,r:S*(.08+Math.random()*.16)})}}
 function addFig(){
@@ -57,7 +58,7 @@ function addFig(){
 }
 function clearAll(){
   for(let i=1;i<figs.length;i++)puff(figs[i].p[0].x,figs[i].p[0].y,14);
-  figs.length=1;
+  figs.length=1;lines.length=0;
   for(const [id,t] of touches)if(t.f&&t.f!==figs[0])t.f=null;
 }
 function reset(){figs=[Fig(W/2,H-S*1.3,0,0)]}
@@ -167,6 +168,7 @@ function step(){
       p.x-=dx*push*wa/ws;p.y-=dy*push*wa/ws;q.x+=dx*push*wb/ws;q.y+=dy*push*wb/ws;
     }
   }
+  if(lines.length)for(const f of figs)hitLines(f);
   // walls (bouncy, with friction)
   for(const f of figs){
     for(const q of f.p){
@@ -182,6 +184,20 @@ function step(){
   for(const t of touches.values())if(t.f){const p=t.f.p[t.i];if(!p.pin){p.px+=(p.x-p.px)*.25;p.py+=(p.y-p.py)*.25}}
 }
 
+function hitLines(f){
+  for(const q of f.p){
+    if(q.pin)continue;
+    for(const l of lines){
+      const ax=l[0],ay=l[1],dx=l[2]-ax,dy=l[3]-ay,L2=dx*dx+dy*dy||1,L=Math.sqrt(L2),nx=-dy/L,ny=dx/L,rr=q.r*.7+4;
+      const t=((q.x-ax)*dx+(q.y-ay)*dy)/L2,cur=(q.x-ax)*nx+(q.y-ay)*ny,was=(q.px-ax)*nx+(q.py-ay)*ny;
+      if(t>=0&&t<=1&&(Math.abs(cur)<rr||cur*was<0)){
+        const push=(was<0?-rr:rr)-cur,vn=(q.x-q.px)*nx+(q.y-q.py)*ny;
+        q.x+=nx*push;q.y+=ny*push;
+        q.px=q.x-((q.x-q.px-nx*push)-nx*vn)*(1-FR*.5);q.py=q.y-((q.y-q.py-ny*push)-ny*vn)*(1-FR*.5);
+      }
+    }
+  }
+}
 // ---------- chalk rendering ----------
 function chalk(ax,ay,bx,by,w,seed,al){
   const dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
@@ -214,7 +230,7 @@ function ring(x,y,r,w,seed,al,col){
 function face(h,n,f,mode,wd){
   const R=.3*S,ang=Math.atan2(h.y-n.y,h.x-n.x)+PI/2;
   ctx.save();ctx.translate(h.x,h.y);ctx.rotate(ang);
-  ctx.strokeStyle='rgba(246,246,238,.8)';ctx.fillStyle='rgba(246,246,238,.85)';ctx.lineWidth=wd*.45;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='rgba('+CC+',.8)';ctx.fillStyle='rgba('+CC+',.85)';ctx.lineWidth=wd*.45;ctx.lineCap='round';ctx.lineJoin='round';
   const ey=-.2*R,ex=.38*R;
   if(mode===0){
     if((T/1000+f.seed)%3.7<.13){ctx.beginPath();ctx.moveTo(-ex-wd*.3,ey);ctx.lineTo(-ex+wd*.3,ey);ctx.moveTo(ex-wd*.3,ey);ctx.lineTo(ex+wd*.3,ey);ctx.stroke()}
@@ -232,6 +248,7 @@ function face(h,n,f,mode,wd){
   ctx.restore();
 }
 function drawFig(f){
+  CC=COLS[f.c];
   const P=f.p,wd=S*.065;let mx=1;
   for(const b of BONES){
     if(!b[4])continue;let a=P[b[0]],c=P[b[1]],ax=a.x,ay=a.y,bx=c.x,by=c.y;
@@ -241,34 +258,29 @@ function drawFig(f){
     chalk(ax,ay,bx,by,w,f.seed+b[0]*17+b[1]*5,.95*clamp(1.6/ratio,.5,1));
   }
   f.stretch+=(mx-f.stretch)*.3;
-  const h=P[0];ring(h.x,h.y,S*.3,wd*1.3,f.seed,.95);
-  for(const i of [5,7,9,11]){const q=P[i];ring(q.x,q.y,S*.1,wd*1.5,f.seed+i*3,.95)}
+  const h=P[0];ring(h.x,h.y,S*.3,wd*1.3,f.seed,.95,CC);
+  for(const i of [5,7,9,11]){const q=P[i];ring(q.x,q.y,S*.1,wd*1.5,f.seed+i*3,.95,CC)}
   face(h,P[1],f,f.imp>1?2:f.stretch>2?1:0,wd);
-  for(const p of P)if(p.pin){ // yellow chalk pin
-    ctx.save();ctx.shadowColor='#f2d43b';ctx.shadowBlur=10;const Y='242,212,59';
-    ring(p.x,p.y,S*.13,wd*1.6,f.seed+99,1,Y);ring(p.x+S*.04,p.y-S*.05,S*.09,wd*1.6,f.seed+123,1,Y);ctx.restore();
+  for(const p of P)if(p.pin){ // red chalk thumbtack
+    ctx.fillStyle='rgba(255,110,110,.95)';ctx.beginPath();ctx.arc(p.x,p.y,S*.07,0,7);ctx.fill();
+    ring(p.x,p.y,S*.13,wd*1.4,f.seed+99,1,'255,110,110');
   }
 }
 const HB=58,HM=12;
 function hud(){
-  ctx.save();ctx.globalAlpha=.85;
-  const y=HM+HB/2,xl=HM+HB/2,xr=W-HM-HB/2,B='120,165,255',R='235,80,80',BS='rgba(120,165,255,.9)';
-  CC=B;
-  for(let k=0;k<2;k++){
-    const cx=xl-6+k*14,cy=y+k*5-3;ring(cx,cy,HB*.26,3,5+k,1,B);
-    ctx.fillStyle=BS;ctx.strokeStyle=BS;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(cx-5,cy-3,1.6,0,7);ctx.arc(cx+5,cy-3,1.6,0,7);ctx.fill();
-    ctx.beginPath();ctx.arc(cx,cy+1,5,.2*PI,.8*PI);ctx.stroke();
-  }
-  CC=R;
-  ring(xr,y-12,HB*.13,3,15,1,R);chalk(xr,y-5,xr,y+9,3,16,1);chalk(xr-9,y+1,xr+9,y+1,3,17,1);chalk(xr,y+9,xr-7,y+21,3,18,1);chalk(xr,y+9,xr+7,y+21,3,19,1);
-  chalk(xr-HB*.45,y-HB*.45,xr+HB*.45,y+HB*.45,4,20,1);chalk(xr+HB*.45,y-HB*.45,xr-HB*.45,y+HB*.45,4,21,1);
-  CC='246,246,238';
-  ctx.strokeStyle=BS;ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();
-  const sx=W-HM-HB/2,sy=H-HM-HB/2;for(let a=0;a<=11;a+=.2){const r=a*2.1;ctx.lineTo(sx+Math.cos(a+1)*r,sy+Math.sin(a+1)*r)}ctx.stroke();
+  ctx.save();ctx.globalAlpha=.75;
+  const c=HM+HB/2,xr=W-HM-HB/2,yb=H-HM-HB/2,s=HB*.24;
+  CC=COLS[0];
+  chalk(c-s,c,c+s,c,5,7,1);chalk(c,c-s,c,c+s,5,8,1);
+  ctx.translate(xr,c);ctx.rotate(-.3);
+  for(const [a,b,d,e,n] of [[-1.2,-.7,1.2,-.7,1],[1.2,-.7,1.2,.7,2],[1.2,.7,-1.2,.7,3],[-1.2,.7,-1.2,-.7,4],[-1.2,.2,1.2,.2,5]])chalk(a*s,b*s,d*s,e*s,4,20+n,1);
+  ctx.rotate(.3);ctx.translate(-xr,-c);
+  ring(xr,yb,s*.75,5,31,1);ring(xr,yb,s*.25,4,32,1);
+  for(let i=0;i<8;i++){const a=i*PI/4;chalk(xr+Math.cos(a)*s*.8,yb+Math.sin(a)*s*.8,xr+Math.cos(a)*s*1.2,yb+Math.sin(a)*s*1.2,5,40+i,1)}
   ctx.restore();
-  ctx.save();ctx.globalAlpha=.4;ctx.fillStyle='#f4f4ea';ctx.font='15px "Segoe Print","Bradley Hand","Comic Sans MS",cursive';ctx.textAlign='center';
-  if(needsPerm&&!permGranted)ctx.fillText('tap anywhere to enable tilt gravity',W/2,H-18);
-  else if(fallback)ctx.fillText('desktop: \u2190 \u2192 arrows / mouse wheel rotate gravity',W/2,H-18);
+  ctx.save();ctx.globalAlpha=.4;ctx.fillStyle='#f4f4ea';ctx.font='15px "Segoe Print","Comic Sans MS",cursive';ctx.textAlign='center';
+  if(needsPerm&&!permGranted)ctx.fillText('tap to enable tilt',W/2,H-18);
+  else if(!lines.length)ctx.fillText('drag on the board to draw a ledge',W/2,H-18);
   ctx.restore();
 }
 
@@ -301,11 +313,12 @@ cv.addEventListener('pointerdown',e=>{
   if(y>H-HM-HB-6&&x>W-HM-HB-6){$('tw').classList.toggle('on');return}
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
   const h=pick(x,y);
-  touches.set(e.pointerId,{x,y,x0:x,y0:y,t0:performance.now(),moved:false,lp:false,f:h?h.f:null,i:h?h.i:0});
+  touches.set(e.pointerId,{x,y,x0:x,y0:y,t0:performance.now(),moved:false,lp:false,lx:x,ly:y,f:h?h.f:null,i:h?h.i:0});
 });
 cv.addEventListener('pointermove',e=>{
   const t=touches.get(e.pointerId);if(!t)return;e.preventDefault();
   t.x=e.clientX;t.y=e.clientY;if(Math.hypot(t.x-t.x0,t.y-t.y0)>14)t.moved=true;
+  if(!t.f&&Math.hypot(t.x-t.lx,t.y-t.ly)>24){lines.push([t.lx,t.ly,t.x,t.y]);if(lines.length>80)lines.shift();t.lx=t.x;t.ly=t.y}
 });
 function up(e){
   audioInit();askPerm();
@@ -347,7 +360,9 @@ function frame(now){
   }
   ctx.setTransform(D,0,0,D,0,0);
   ctx.drawImage(board,0,0,W,H);
+  lines.forEach((l,i)=>chalk(l[0],l[1],l[2],l[3],6,i*3.7+1,.8));
   for(const f of figs)drawFig(f);
+  CC=COLS[0];
   for(const t of touches.values()){ // chalk ring fills while holding
     if(t.f&&!t.moved&&!t.lp&&!t.f.p[t.i].pin){const pr=(nowp-t.t0-150)/350;
       if(pr>0){ctx.strokeStyle='rgba(246,246,238,.6)';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.arc(t.x,t.y,S*.28,-PI/2,-PI/2+PI*2*Math.min(pr,1));ctx.stroke()}}
