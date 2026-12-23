@@ -71,6 +71,37 @@
         let isCpuThinking = false;
         let cpuTimer = null;
         let lavaMode = false, turnsSinceLava = 0;
+        // Fading mode: each side keeps 3 marks; `order` lists occupied cells, oldest first.
+        let fadeMode = false, order = [];
+        const marksOf = (b, o, player) => o.filter(i => b[i] === player);
+        function placeFading(index, player) {
+            order = order.filter(i => i !== index); order.push(index);
+            const mine = marksOf(board, order, player);
+            if (!fadeMode || mine.length <= 3) return null;
+            board[mine[0]] = ''; order = order.filter(i => i !== mine[0]);
+            return mine[0];
+        }
+        function toggleFade() {
+            fadeMode = !fadeMode;
+            document.getElementById('btn-fade').classList.toggle('active', fadeMode);
+            resetGame(false);
+        }
+        // Depth-limited search: a fading game can loop forever, so plain minimax would never end.
+        function fadeSearch(b, o, me, depth) {
+            const foe = me === playerHammer ? playerSword : playerHammer;
+            let best = -Infinity, move = -1;
+            for (let i = 0; i < 9; i++) {
+                if (b[i] !== '') continue;
+                const nb = b.slice(), no = o.filter(x => x !== i).concat(i); nb[i] = me;
+                const mine = marksOf(nb, no, me);
+                if (mine.length > 3) nb[mine[0]] = '';
+                let score = 0;
+                if (checkWinner(nb) === me) score = 10 + depth;
+                else if (depth > 0) score = -fadeSearch(nb, no, foe, depth - 1).best;
+                if (score > best || (score === best && Math.random() < 0.3)) { best = score; move = i; }
+            }
+            return { best: move < 0 ? 0 : best, move };
+        }
         let achievements = { flawlessWin: false };
         let usedPower = { X: { bomb: false, magic: false }, O: { bomb: false, magic: false } };
 
@@ -133,6 +164,8 @@
                 if (cell) cellElement.classList.add('taken');
                 if (cell === lavaSymbol) cellElement.classList.add('lava');
                 cellElement.setAttribute('data-index', index);
+                const mine = marksOf(board, order, currentPlayer);
+                if (fadeMode && isGameActive && mine.length === 3 && mine[0] === index) cellElement.classList.add('fading');
                 
                 if (cell && cell !== lavaSymbol) {
                     const iconSpan = document.createElement('span');
@@ -265,6 +298,7 @@
                     powerups[key].magic--;
                     logEvent(`🪄 ${name} سحر رمز الخصم وحوله إلى ${currentPlayer}!`);
                     board[index] = currentPlayer;
+                    placeFading(index, currentPlayer);
                     playSound(1000, 0.3, 'sine', 0.1); vibrate(50);
                     usedPower[key].magic = true;
                 }
@@ -283,7 +317,8 @@
         function makeMove(index, player) {
             clearInterval(timerInterval);
             board[index] = player;
-            moveHistory.push({ type: 'move', index, player });
+            const faded = placeFading(index, player);
+            moveHistory.push({ type: 'move', index, player, faded });
             playSound(player === playerSword ? 400 : 300, 0.1, 'square', 0.05);
             vibrate(30);
             logEvent(`${player} لعب في الخانة ${index + 1}`);
@@ -335,6 +370,8 @@
                     action = moveHistory.pop();
                 }
                 board[action.index] = '';
+                order = order.filter(i => i !== action.index);
+                if (action.faded != null && board[action.faded] === '') { board[action.faded] = action.player; order.unshift(action.faded); }
                 return action.player;
             }
 
@@ -418,6 +455,7 @@
         }
 
         function findBestMove() {
+            if (fadeMode) return fadeSearch(board, order, playerHammer, 5).move;
             let bestScore = -Infinity, move = -1;
             for (let i = 0; i < board.length; i++) {
                 if (board[i] === '') {
@@ -693,6 +731,7 @@
         function resetGame(resetScore) {
             clearInterval(timerInterval);
             clearTimeout(cpuTimer);
+            order = [];
             board = ['', '', '', '', '', '', '', '', ''];
             currentPlayer = playerSword;
             isGameActive = true;

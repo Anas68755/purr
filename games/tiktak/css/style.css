@@ -170,3 +170,6 @@
         }
         @media (max-width: 360px) { :root { --cell-size: 75px; } }
     
+
+.cell.fading .icon { animation: fadeWarn .9s ease-in-out infinite alternate; }
+@keyframes fadeWarn { to { opacity: .25; } }
