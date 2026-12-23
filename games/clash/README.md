@@ -24,6 +24,9 @@ Third-party (CDN): Howler.js 2.2.4 (audio), canvas-confetti 1.9.3 (victory), Goo
 To run fully offline, download those files into a `vendor/` folder and change the `<script>`/`<link>` URLs. The game still works if they fail to load (just without sound/confetti).
 Progress is saved in localStorage.
 
+## Hero Forge
+js/forge.js: battle stars give ore (3 stars pays +2). Ore forges and upgrades gear for the King and Queen; each hero wears one piece. Gear applies to your attacks only, not to raids on your village.
+
 ## Regenerating the art
 `python tools/generate_sprites.py` (needs `pip install pillow`) redraws every PNG in `assets/` and writes `tools/preview.png`. Edit the draw functions to restyle sprites.
 

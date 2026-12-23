@@ -75,7 +75,7 @@ u.cd-=dt;if(u.cd>0)return;u.cd=1;u.atk=.25;
 const s=DEF[a.t].s,cx=a.x+s/2,cy=a.y+s/2;u.ad=Math.atan2(cy-u.y,cx-u.x);if(Math.abs(cx-u.x)>.3)u.fx=cx>u.x?1:-1;
 if(u.k=='wb'){B.bl.forEach(o=>{if(!o.dead&&Math.hypot(o.x+DEF[o.t].s/2-cx,o.y+DEF[o.t].s/2-cy)<2+s/2)hit(B,o,o.t=='wl'?160:d.dmg)});
 B.fx.push({k:'c',x1:cx,y1:cy,r:2,t:.35,c:'#f44'});if(B.live)puff(cx,cy,8,1);u.hp=0;return}
-const dm=d.dmg*m*(u.cloak>0?1.8:1)*(1+.25*u.lv);hit(B,a,dm);
+const dm=d.dmg*m*(u.cloak>0?1.8:1)*(1+.25*u.lv)*(u.dm||1);hit(B,a,dm);
 if(d.sp2)B.bl.forEach(o=>{if(o!==a&&!o.dead&&o.t!='wl'&&Math.hypot(o.x+DEF[o.t].s/2-cx,o.y+DEF[o.t].s/2-cy)<1.8)hit(B,o,dm*.5)});
 if(d.rng>2)B.fx.push({k:'l',x1:u.x,y1:u.y,x2:cx,y2:cy,t:.12,c:u.k=='wz'?'#c6f':u.k=='aq'?'#d9f':'#fa4'})}
 
@@ -113,9 +113,9 @@ function endBattle(){if(BT.end)return;BT.end=1;const pct=Math.floor(BT.d/BT.nb*1
 const tc=BT.stars?BT.stars*10:-12,w=BT.stars>0;xp(10+BT.stars*30);if(w)S.st.w++;S.st.s+=BT.stars;S.st.dst+=BT.d;if(BT.stars==3)S.st.s3++;
 if(VL[BT.id]&&BT.camp==null)VL[BT.id].done=1;S.tr=Math.max(0,S.tr+tc);const ag=add('g',gl),ae=add('e',le);S.st.l+=ag+ae;   // only loot that actually arrived counts
 const cg=cartAdd('g',gl-ag),ce=cartAdd('e',le-ae);
-prog('w',w?1:0);prog('s',BT.stars);prog('dst',BT.d);const cb=campEnd(),lu=chkLeague();
+prog('w',w?1:0);prog('s',BT.stars);prog('dst',BT.d);const cb=campEnd(),lu=chkLeague(),ore=oreEnd(BT.stars);
 snd(w?'win':'lose');if(w&&window.confetti)confetti({particleCount:60*BT.stars,spread:80,origin:{y:.6}});
-P(`<h3>${w?'Victory!':'Defeat'}</h3><p style="font-size:26px">${'⭐'.repeat(BT.stars)||'—'}</p><p>${pct}% destroyed · ${tc>0?'+':''}${tc} 🏆</p><p>Looted 💰${ag} 💧${ae}</p>${cg||ce?`<p>🛒 Storage full — 💰${cg} 💧${ce} went to your Loot Cart</p>`:''}${ag<gl-cg||ae<le-ce?'<p><small>Loot beyond the cart capacity was lost.</small></p>':''}${cb?`<p>🗺️ Campaign bonus +${cb} 💰</p>`:''}${lu}<button onclick="BT=null;$('st').style.display='none';homeBar();closeP();save()">Return home</button>`);
+P(`<h3>${w?'Victory!':'Defeat'}</h3><p style="font-size:26px">${'⭐'.repeat(BT.stars)||'—'}</p><p>${pct}% destroyed · ${tc>0?'+':''}${tc} 🏆</p><p>Looted 💰${ag} 💧${ae}</p>${cg||ce?`<p>🛒 Storage full — 💰${cg} 💧${ce} went to your Loot Cart</p>`:''}${ag<gl-cg||ae<le-ce?'<p><small>Loot beyond the cart capacity was lost.</small></p>':''}${cb?`<p>🗺️ Campaign bonus +${cb} 💰</p>`:''}${ore?`<p>⛏️ +${ore} ore for the Hero Forge</p>`:''}${lu}<button onclick="BT=null;$('st').style.display='none';homeBar();closeP();save()">Return home</button>`);
 bar('');achCheck();hud();save()}
 
 // ---- enemy villages
@@ -166,7 +166,7 @@ B.cc=null;B.sel=firstSel();snd('click');bBar();return}
 if(TR[k]){const f=TR[k].fly;if(!(S.arm[k]>0)||(!f&&B.occ[Math.floor(y)*N+Math.floor(x)]))return;
 const cnt=B.x5&&!TR[k].hero?Math.min(5,S.arm[k]):1;
 for(let i=0;i<cnt;i++){let px=x,py=y;if(i){const a=Math.random()*6.28,r=.45+Math.random()*.4;px=Math.max(.2,Math.min(N-.2,x+Math.cos(a)*r));py=Math.max(.2,Math.min(N-.2,y+Math.sin(a)*r));if(!f&&B.occ[Math.floor(py)*N+Math.floor(px)]){px=x;py=y}}
-S.arm[k]--;B.tr.push(mkU(k,px,py,S.tl[k]||0))}snd('click')}
+S.arm[k]--;B.tr.push(gearUp(mkU(k,px,py,S.tl[k]||0)))}snd('click')}
 else{if(!(S.spl[k]>0))return;S.spl[k]--;snd('click');
 if(k=='li'){B.bl.forEach(b=>{const s=DEF[b.t].s;if(!b.dead&&Math.hypot(b.x+s/2-x,b.y+s/2-y)<2.5+s/2)hit(B,b,b.t=='wl'?60:220)});B.fx.push({k:'c',x1:x,y1:y,r:2.5,t:.4,c:'#ff0'});B.sk=.15}
 else if(k=='he'){B.tr.forEach(u=>{if(Math.hypot(u.x-x,u.y-y)<3)u.hp=Math.min(u.mhp,u.hp+120)});B.fx.push({k:'c',x1:x,y1:y,r:3,t:.5,c:'#4f4'});spark(x,y,'#7fff8a',10)}
@@ -175,7 +175,7 @@ if(!(S.arm[k]>0)&&!(S.spl[k]>0))B.sel=firstSel();bBar()}
 function heroAb(k){const h=BT.tr.filter(u=>u.k==k);if(!h.length||BT.ab[k]||BT.end)return;BT.ab[k]=1;S.st.ha++;
 h.forEach(u=>{if(k=='ki'){u.hp=Math.min(u.mhp,u.hp+500);u.rage=8;BT.fx.push({k:'c',x1:u.x,y1:u.y,r:3,t:.6,c:'#fd4'})}
 else{u.hp=Math.min(u.mhp,u.hp+300);u.cloak=5;BT.fx.push({k:'c',x1:u.x,y1:u.y,r:3,t:.6,c:'#c8f'});
-for(let i=0;i<3;i++)BT.tr.push(mkU('ar',u.x+Math.cos(i*2.1)*.8,u.y+Math.sin(i*2.1)*.8,S.tl.ar||0));spark(u.x,u.y,'#d9a8ff',14)}});
+for(let i=0;i<3;i++)BT.tr.push(mkU('ar',u.x+Math.cos(i*2.1)*.8,u.y+Math.sin(i*2.1)*.8,S.tl.ar||0));spark(u.x,u.y,'#d9a8ff',14)}gearAbility(BT,u)});
 snd('win');bBar()}
 function bBar(){let h='';for(const k in TR)if(S.arm[k]>0)h+=`<button class="${BT.sel==k?'on':''}" onclick="BT.sel='${k}';bBar()">${ic('t_'+k)} ${S.arm[k]}</button>`;
 for(const k in SP)if(S.spl[k]>0)h+=`<button class="${BT.sel==k?'on':''}" onclick="BT.sel='${k}';bBar()">${ic('s_'+k)} ${S.spl[k]}</button>`;
