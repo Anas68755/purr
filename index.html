@@ -1,113 +1,399 @@
 <!DOCTYPE html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tarot Hub</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Purr Tarot — draw a card, reveal its fate, tap the same card again to enter. A tarot-styled hub for the purr game collection.">
+<title>Purr Tarot — Draw Your Fate</title>
+<!-- Purr Tarot hub · single self-contained file (inline CSS + vanilla JS, no deps).
+     Replaces the previous root hub; the old one lives safely in git history. -->
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#0a0612;font:13px/1.5 ui-monospace,monospace;color:#c9a;overflow:hidden}
-body{background:radial-gradient(1000px 600px at 50% 30%,#2a1a3a,#060410 70%)}
-.wrap{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}
-.title{font-size:18px;letter-spacing:.2em;color:#ffd166;text-shadow:0 0 12px #ffd16666}
-.deck{position:relative;width:min(94vw,820px);height:min(56vh,420px);perspective:1200px}
-.card{position:absolute;top:50%;left:50%;width:130px;height:200px;margin:-100px 0 0 -65px;perspective:800px;cursor:pointer;transition:transform .5s cubic-bezier(.3,.8,.4,1),opacity .5s,filter .5s}
-.card .inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.6)}
-.card:hover .inner{transform:translateY(-16px)}
+html,body{margin:0;min-height:100%}
+body{
+  background:#060410;
+  background-image:radial-gradient(1100px 640px at 50% 18%,#231239,#060410 74%);
+  color:#d8c8a0;
+  font:14px/1.5 Georgia,'Times New Roman',serif;
+  overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+#sky{position:fixed;inset:0;z-index:0;pointer-events:none}
+#vig{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 40%,rgba(0,0,0,0) 45%,rgba(0,0,0,.55) 100%)}
+
+.wrap{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;
+  padding:26px 14px 34px;max-width:1060px;margin:0 auto}
+
+header{text-align:center;margin-bottom:20px}
+.brand{margin:0;font-size:clamp(22px,4vw,34px);font-weight:700;letter-spacing:.3em;
+  color:#ffd166;text-shadow:0 0 14px rgba(255,209,102,.55),0 0 44px rgba(255,180,60,.25);
+  animation:brandpulse 4.5s ease-in-out infinite alternate}
+@keyframes brandpulse{
+  0%,100%{text-shadow:0 0 14px rgba(255,209,102,.55),0 0 44px rgba(255,180,60,.25)}
+  50%{text-shadow:0 0 22px rgba(255,209,102,.85),0 0 64px rgba(255,180,60,.4)}
+}
+.tag{margin-top:8px;font-style:italic;color:#b9a687;font-size:13px}
+.meta{margin-top:10px;font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#8f7f63}
+.meta button{background:none;border:1px solid #5a4a2a;border-radius:8px;color:#c9a95c;
+  font:inherit;padding:2px 9px;cursor:pointer;margin:0 2px}
+.meta button:hover{border-color:#c9a95c;color:#ffd166}
+
+#deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));
+  gap:20px 14px;width:100%;padding:8px 0 26px}
+
+/* ── the card ─────────────────────────────────────────── */
+.card{position:relative;width:100%;aspect-ratio:106/168;background:none;border:none;padding:0;
+  perspective:900px;cursor:pointer;outline:none;
+  --tilt:0deg;
+  opacity:0;transform:translateY(28px) rotate(var(--tilt));
+  transition:transform .55s cubic-bezier(.3,.8,.35,1),opacity .55s ease,filter .45s ease;
+}
+.card.dealt{opacity:1;transform:translateY(0) rotate(var(--tilt))}
+.card:hover{transform:translateY(-9px) rotate(var(--tilt)) scale(1.05)}
+.card:focus-visible{outline:2px solid #ffd166;outline-offset:4px;border-radius:12px}
+.inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;
+  transition:transform .55s cubic-bezier(.4,.9,.4,1)}
 .card.flipped .inner{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;text-align:center;overflow:hidden}
-.back{background:linear-gradient(160deg,#3a1a5a,#1a0a2a);border:2px solid #8a6a3a;color:#ffd166}
-.back::before{content:"";position:absolute;inset:8px;border:1px solid #8a6a3a;border-radius:6px}
-.back::after{content:"★";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:40px;color:#ffd166;opacity:.5}
-.front{background:linear-gradient(160deg,#f4e8c0,#c9a570);border:2px solid #5a3a1a;color:#3a2a18;transform:rotateY(180deg)}
-.front .ic{font-size:44px;line-height:1}
-.front .nm{font-size:11px;font-weight:900;margin-top:8px;line-height:1.1}
-.front .sub{font-size:9px;opacity:.7;margin-top:4px}
-.msg{font-size:13px;color:#ffd166;min-height:1.4em}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:7px;text-align:center;overflow:hidden}
+.face::after{content:"";position:absolute;inset:5px;border:1px solid rgba(201,169,92,.4);
+  border-radius:7px;pointer-events:none}
+
+/* card back */
+.back{background:linear-gradient(158deg,#3b1e5e,#190b2c 60%,#120720);
+  border:2px solid #8a6a3a;box-shadow:0 8px 22px rgba(0,0,0,.55)}
+.card:nth-child(3n+1) .back{background:linear-gradient(158deg,#3a1a46,#1b0b2c 60%,#100720)}
+.card:nth-child(3n+2) .back{background:linear-gradient(158deg,#2c1c5c,#150b2e 60%,#0f0718)}
+.back .glyph{color:#c9a95c;font-size:30px;text-shadow:0 0 16px rgba(255,209,102,.5);line-height:1}
+.back .lunar{position:absolute;top:10px;right:12px;color:#c9a95c;font-size:11px;opacity:.8}
+.back .lunar2{position:absolute;bottom:10px;left:12px;color:#c9a95c;font-size:11px;opacity:.8}
+.back .dots{position:absolute;font-size:8px;letter-spacing:6px;color:#8a6a3a;opacity:.7}
+
+/* card front */
+.front{background:linear-gradient(160deg,#f6ecca 8%,#e8d6a4 55%,#cda970);
+  border:2px solid #5a3a1a;color:#3a2a18;transform:rotateY(180deg)}
+.front .ic{font-size:34px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.front .nm{font-size:11.5px;font-weight:700;margin-top:9px;line-height:1.15}
+.front .sub{font-size:9.5px;font-style:italic;color:#7a5218;margin-top:5px;letter-spacing:.04em}
+.front .ds{font-size:8.5px;opacity:.62;margin-top:7px;line-height:1.35;max-width:100%}
+
+/* selection state — 1st tap */
+#deck.has-sel .card:not(.sel){filter:grayscale(.55) brightness(.5)}
+.card.sel{transform:translateY(-13px) rotate(0deg) scale(1.24);z-index:6;
+  transition:transform .4s cubic-bezier(.3,.8,.35,1)}
+.card.sel .inner{box-shadow:0 0 0 2px #ffd166,0 0 46px rgba(255,209,102,.5),0 18px 40px rgba(0,0,0,.6)}
+.card.sel:hover{transform:translateY(-13px) rotate(0deg) scale(1.24)}
+
+/* breathing glow on idle backs */
+.card.dealt .back{animation:cardglow 6s ease-in-out infinite alternate}
+@keyframes cardglow{
+  0%,100%{box-shadow:0 8px 22px rgba(0,0,0,.55)}
+  50%{box-shadow:0 8px 22px rgba(0,0,0,.55),0 0 24px rgba(201,169,92,.18)}
+}
+.seal{position:absolute;top:5px;right:6px;z-index:3;display:none;font-size:10px;color:#ffd166;
+  background:rgba(26,10,44,.85);border:1px solid #8a6a3a;border-radius:999px;padding:1px 7px;
+  font-family:Georgia,serif;line-height:1.5;pointer-events:none}
+.card.visited .seal{display:block}
+
+.msg{min-height:1.6em;font-size:14px;color:#ffd166;font-style:italic;text-align:center;
+  text-shadow:0 0 10px rgba(255,209,102,.3)}
+.msg b{font-style:normal;color:#ffe9a8}
+footer{margin-top:18px;font:10px/1.4 ui-monospace,monospace;color:#6f6350;text-align:center}
+footer a{color:#c9a95c;text-decoration:none}
+footer a:hover{color:#ffd166}
+
+#fade{position:fixed;inset:0;z-index:50;background:#000;opacity:0;pointer-events:none;
+  transition:opacity .6s ease;display:flex;align-items:center;justify-content:center}
+#fade.on{opacity:1;pointer-events:all}
+#fade .go{color:#ffd166;font-style:italic;font-size:15px;letter-spacing:.18em;opacity:0;
+  transition:opacity .5s .25s ease}
+#fade.on .go{opacity:1}
+
+@media (max-width:560px){
+  #deck{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:14px 9px}
+  .front .ic{font-size:26px}
+  .front .nm{font-size:9.5px}
+  .front .ds{display:none}
+  .card.sel{transform:translateY(-9px) rotate(0deg) scale(1.16)}
+}
+@media (prefers-reduced-motion:reduce){
+  .card{transition:opacity .3s ease}
+  .card.dealt{transform:rotate(var(--tilt))}
+  .card:hover{transform:rotate(var(--tilt))}
+  .card.sel{transform:rotate(0deg) scale(1.1)}
+  .brand{animation:none}
+  .card.dealt .back{animation:none}
+}
 </style>
-</head><body>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="vig"></div>
 <div class="wrap">
-  <div class="title">✦ DRAW A CARD ✦</div>
-  <div class="deck" id="deck"></div>
-  <div class="msg" id="msg">click a card to reveal your fate</div>
+  <header>
+    <h1 class="brand">✦ PURR&nbsp;TAROT ✦</h1>
+    <div class="tag">twenty-six fates lie face-down · tap a card to reveal it · tap the same card again to enter</div>
+    <div class="meta">
+      <span id="count">0 / 0 fates revealed</span>
+      <button id="reset" title="forget all drawn cards">reset</button>
+      <button id="mute" title="toggle sound">♪ on</button>
+    </div>
+  </header>
+  <main id="deck" aria-label="tarot deck of games"></main>
+  <div class="msg" id="msg" role="status">tap a card to reveal your fate</div>
+  <footer>the purr collection · first tap selects · second tap enters · Esc clears the spread</footer>
 </div>
+<div id="fade"><div class="go">entering the fate…</div></div>
+<noscript><p style="text-align:center;color:#ffd166">The cards need JavaScript to speak.</p></noscript>
+
 <script>
-const ITEMS = [
-  {t:'Truth or Dare', f:'games/truda/index.html', ic:'🔥', sub:'The Lovers'},
-  {t:'Chalky', f:'games/chalky.html', ic:'📕', sub:'The Magician'},
-  {t:'Chess Cards', f:'games/chard/index.html', ic:'♟️', sub:'The Emperor'},
-  {t:'Horror game', f:'games/horror/index.html', ic:'👹', sub:'The Tower'},
-  {t:'Void Breaker', f:'games/voidbreaker/index.html', ic:'🚀', sub:'The Star'},
-  {t:'Calc Chall', f:'games/calc-chall/index.html', ic:'🧮', sub:'The Hermit'},
-  {t:'Purr Clicker', f:'games/purr-clicker/index.html', ic:'🐱', sub:'The Sun'},
-  {t:'Clash Kingdoms', f:'games/clash/index.html', ic:'🛡️', sub:'The Chariot'},
-  {t:'Catch The Cat', f:'games/purch/index.html', ic:'😼', sub:'The Moon'},
-  {t:'Misprint Run', f:'games/misprint.html', ic:'📑', sub:'The Fool'},
-  {t:'Lumen Rift', f:'games/lumen.html', ic:'🔫', sub:'Justice'},
-  {t:'Tik Tak Toe', f:'games/tiktak/index.html', ic:'❌⭕', sub:'The Wheel'},
-  {t:'Civilization Evo', f:'games/novaib.html', ic:'👫', sub:'The World'},
-  {t:'Survivor AR', f:'games/survivor-ar/index.html', ic:'🗡️', sub:'Strength'},
-  {t:'Shadowrise', f:'games/survivor/index.html', ic:'⚔️', sub:'Death'},
-  {t:'CyberHack Sim', f:'games/cack/index.html', ic:'🌐', sub:'The Hierophant'},
-  {t:'Russian Roulette', f:'games/revolver/index.html', ic:'🤠', sub:'Wheel of Fortune'},
-  {t:'2048', f:'games/2048/index.html', ic:'🔢', sub:'The Empress'},
-  {t:'Lanternbound', f:'games/lanternbound/index.html', ic:'🏮', sub:'The Lamp'},
-  {t:'Neon Monopoly X', f:'games/monopoly/index.html', ic:'🔘', sub:'The Coin'},
-  {t:'Keyboar', f:'games/keyboar/index.html', ic:'🐗', sub:'The Hanged Man'},
-  {t:'Echo Cartographer', f:'games/echo/index.html', ic:'🗣️', sub:'The High Priestess'},
-  {t:'Bat in the Shadows', f:'games/bat-in-the-shadows/index.html', ic:'🦇', sub:'The Moon'},
-  {t:'Gloopy Meadow', f:'games/gloopy/index.html', ic:'🐌', sub:'Temperance'},
-  {t:'Lamplighter Deep', f:'games/lamplighter-deep/index.html', ic:'🪔', sub:'The Lantern'},
-  {t:'Crown of Tiny Realms', f:'games/crown-of-tiny-realms/index.html', ic:'👑', sub:'The Crown'},
+'use strict';
+/* ── the deck: 26 games, each dealt a tarot identity ── */
+const GAMES=[
+ {t:'Truth or Dare',    ic:'🔥', a:'The Lovers',        d:'330+ EN · 300+ AR prompts · party',   f:'games/truda/index.html'},
+ {t:'Chalky',           ic:'✍️', a:'The Magician',       d:'chalk stickman reborn · casual',       f:'games/chalky.html'},
+ {t:'Chess Cards',      ic:'♟️', a:'The Emperor',        d:'smart bot · special cards',           f:'games/chard/index.html'},
+ {t:'Horror',           ic:'👹', a:'The Devil',          d:'an ominous corridor awaits',          f:'games/horror/index.html'},
+ {t:'Void Breaker',     ic:'🚀', a:'Death',              d:'destroy them · upgrade · never stop', f:'games/voidbreaker/index.html'},
+ {t:'Calc Chall',       ic:'🧮', a:'Justice',             d:'solve math · beat the clock',         f:'games/calc-chall/index.html'},
+ {t:'Purr Clicker',     ic:'🐱', a:'The Sun',            d:'click and have fun · collect purrs',  f:'games/purr-clicker/index.html'},
+ {t:'Clash Kingdoms',   ic:'🛡️', a:'Strength',           d:'build your village · raid enemies',   f:'games/clash/index.html'},
+ {t:'Catch The Cat',    ic:'😼', a:'The Fool',           d:'chase what you cannot hold',          f:'games/purch/index.html'},
+ {t:'Misprint Run',     ic:'📑', a:'The Hanged Man',     d:'run · jump · slide',                  f:'games/misprint.html'},
+ {t:'Lumen Rift',       ic:'🔫', a:'The Star',           d:'shoot · dodge · survive',             f:'games/lumen.html'},
+ {t:'Tik Tak Toe',      ic:'❌⭕',a:'The Rivals',         d:'XO with a twist',                    f:'games/tiktak/index.html'},
+ {t:'Civilization Evo', ic:'👫', a:'The Empress',        d:'watch a world grow through time',     f:'games/novaib.html'},
+ {t:'الساحر الناجي',    ic:'🗡️', a:'The Sorcerer',       d:'hardcore roguelite · auto attacks',   f:'games/survivor-ar/index.html'},
+ {t:'Shadowrise',       ic:'⚔️', a:'Judgement',          d:'3 realms · 3 bosses · daily run',     f:'games/survivor/index.html'},
+ {t:'CyberHack Sim',    ic:'🌐', a:'The High Priestess', d:'feel like a pro hacker',             f:'games/cack/index.html'},
+ {t:'Russian Roulette', ic:'🤠', a:'Wheel of Fortune',  d:'20+ dares · group play',             f:'games/revolver/index.html'},
+ {t:'2048',             ic:'🔢', a:'Temperance',         d:'merge your way to mastery',          f:'games/2048/index.html'},
+ {t:'Lanternbound',     ic:'🏮', a:'The Hermit',         d:'explore · craft · survive',           f:'games/lanternbound/index.html'},
+ {t:'Neon Monopoly X',  ic:'🔘', a:'The World',          d:'new rules · endless deals',          f:'games/monopoly/index.html'},
+ {t:'Keyboar',          ic:'🐗', a:'The Chariot',        d:'focus and be fast',                  f:'games/keyboar/index.html'},
+ {t:'Echo Cartographer',ic:'🗣️', a:'The Oracle',         d:'map the dark by echo',               f:'games/echo/index.html'},
+ {t:'Bat in the Shadows',ic:'🦇',a:'The Moon',           d:'sneak past the light · bite fast',   f:'games/bat-in-the-shadows/index.html'},
+ {t:'Gloopy Meadow',    ic:'🐌', a:'The Dreamer',        d:'calm slime ranch · raise · harvest',  f:'games/gloopy/index.html'},
+ {t:'Lamplighter Deep', ic:'🪔', a:'The Seeker',         d:'descend · collect · survive',         f:'games/lamplighter-deep/index.html'},
+ {t:'Crown of Tiny Realms',ic:'👑',a:'The Sovereign',     d:'tiny realms · plan · undo · shop',    f:'games/crown-of-tiny-realms/index.html'},
 ];
-// first click selects the card · second click on the SAME selected card enters
-const visited = JSON.parse(localStorage.getItem('tarot.visited') || '[]');
-const deck = document.getElementById('deck');
-const msg = document.getElementById('msg');
-const N = ITEMS.length;
-const fanAngle = 12;
-const cards = ITEMS.map((it, i) => {
-  const c = document.createElement('div');
-  c.className = 'card';
-  const angle = (i - (N-1)/2) * fanAngle;
-  const rad = angle * Math.PI / 180;
-  const radius = 500;
-  const tx = Math.sin(rad) * radius;
-  const ty = (1 - Math.cos(rad)) * radius * 0.15;
-  c.style.transform = 'translate(' + tx + 'px,' + ty + 'px) rotate(' + angle + 'deg)';
-  c.innerHTML = '<div class="inner">'
-    + '<div class="face back"></div>'
-    + '<div class="face front"><div class="ic">' + it.ic + '</div><div class="nm">' + it.t + '</div><div class="sub">' + it.sub + '</div></div>'
-    + '</div>';
-  c.onclick = () => flip(i, c);
+const N=GAMES.length;
+const GLYPHS=['✦','❖','✧','☾','✶','◬'];
+
+/* ── persistence (safe in private mode) ── */
+const store={
+  get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+let visited=store.get('tarot.visited',[]);
+let muted=store.get('tarot.muted',false);
+
+/* ── dom ── */
+const deck=document.getElementById('deck');
+const msg=document.getElementById('msg');
+const countEl=document.getElementById('count');
+const fadeEl=document.getElementById('fade');
+const resetBtn=document.getElementById('reset');
+const muteBtn=document.getElementById('mute');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ── tiny sound engine (WebAudio, zero assets) ── */
+const sfx={ctx:null,
+  tone(f0,f1,dur,vol,type,delay){
+    if(muted)return;
+    try{
+      this.ctx=this.ctx||new (window.AudioContext||window.webkitAudioContext)();
+      const t0=this.ctx.currentTime+(delay||0);
+      const o=this.ctx.createOscillator(),g=this.ctx.createGain();
+      o.type=type||'sine';
+      o.frequency.setValueAtTime(f0,t0);
+      o.frequency.exponentialRampToValueAtTime(Math.max(f1,1),t0+dur);
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.exponentialRampToValueAtTime(vol,t0+dur*.25);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+      o.connect(g);g.connect(this.ctx.destination);
+      o.start(t0);o.stop(t0+dur+.05);
+    }catch(e){}
+  },
+  flip(){this.tone(500,760,.14,.05)},
+  confirm(){this.tone(196,196,.16,.07,'triangle');this.tone(620,990,.34,.05,'sine',.1)}
+};
+
+/* ── deal the cards ── */
+const cards=GAMES.map((g,i)=>{
+  const c=document.createElement('button');
+  c.className='card';c.dataset.i=i;
+  c.style.setProperty('--tilt',((i*7.3)%7-3).toFixed(1)+'deg');
+  c.setAttribute('aria-label',g.a+' — '+g.t);
+  c.innerHTML='<div class="inner">'
+   +'<div class="face back">'
+     +'<div class="lunar">☾</div><div class="lunar2">✧</div>'
+     +'<div class="glyph">'+GLYPHS[i%GLYPHS.length]+'</div>'
+     +'<div class="dots">· · ·</div>'
+   +'</div>'
+   +'<div class="face front" dir="auto">'
+     +'<div class="ic">'+g.ic+'</div>'
+     +'<div class="nm">'+g.t+'</div>'
+     +'<div class="sub">'+g.a+'</div>'
+     +'<div class="ds">'+g.d+'</div>'
+   +'</div></div>'
+   +'<span class="seal">✦</span>';
+  if(visited.includes(g.f)){c.classList.add('visited');c.title='already drawn — '+g.t;}
+  c.addEventListener('click',()=>tap(i));
   deck.appendChild(c);
   return c;
 });
-let sel = -1;
-function flip(i, c) {
-  if (i === sel) { go(i); return; }              // second click on the selected card → enter
-  sel = i;
-  cards.forEach((cc, j) => {
-    if (j !== i) {
-      cc.classList.remove('flipped');
-      const angle = (j - (N-1)/2) * fanAngle;
-      const rad = angle * Math.PI / 180;
-      const tx = Math.sin(rad) * 500, ty = (1 - Math.cos(rad)) * 500 * 0.15;
-      cc.style.transform = 'translate(' + tx + 'px,' + ty + 'px) rotate(' + angle + 'deg)';
-      cc.style.zIndex = 1;
-      cc.style.opacity = '';
-    }
+
+/* staggered deal-in */
+cards.forEach((c,i)=>{
+  const delay=reduceMotion?0:120+i*42;
+  setTimeout(()=>c.classList.add('dealt'),delay);
+});
+
+/* ── the two-tap ritual ──
+   tap 1 → selection (flip + lift, others dim)
+   tap 2 on the SAME selected card → redirect  */
+let sel=-1,entering=false;
+
+function tap(i){
+  if(entering)return;
+  if(i===sel){enter(i);}else{select(i);}
+}
+
+function select(i){
+  const prev=sel;
+  sel=i;
+  cards.forEach((c,j)=>{
+    c.classList.toggle('flipped',j===i);
+    c.classList.toggle('sel',j===i);
   });
-  c.classList.add('flipped');
-  c.style.transform = 'translate(0, 0) rotate(0) scale(1.3)';
-  c.style.zIndex = 10;
-  c.style.opacity = 1;
-  const it = ITEMS[i];
-  msg.textContent = it.sub + ' — ' + it.t + ' · tap again to enter';
+  deck.classList.add('has-sel');
+  const g=GAMES[i];
+  msg.innerHTML='<b>'+g.a+'</b> — '+g.t+' · <b>tap the same card again to enter</b>';
+  if(prev!==i)sfx.flip();
+  if(!visited.includes(g.f)){
+    visited.push(g.f);store.set('tarot.visited',visited);
+    cards[i].classList.add('visited');cards[i].title='already drawn — '+g.t;
+    updateCount();
+  }
 }
-function go(i) {
-  const it = ITEMS[i];
-  msg.textContent = it.sub + ' — ' + it.t + ' · entering…';
-  if (!visited.includes(it.f)) { visited.push(it.f); localStorage.setItem('tarot.visited', JSON.stringify(visited)); }
-  setTimeout(() => { location.href = it.f; }, 300);
+
+function deselect(){
+  if(sel<0)return;
+  sel=-1;
+  cards.forEach(c=>{c.classList.remove('flipped','sel')});
+  deck.classList.remove('has-sel');
+  msg.textContent='tap a card to reveal your fate';
 }
+
+function enter(i){
+  if(entering)return;
+  entering=true;
+  const g=GAMES[i];
+  sfx.confirm();
+  msg.innerHTML='entering <b>'+g.t+'</b>…';
+  fadeEl.classList.add('on');
+  setTimeout(()=>{location.href=encodeURI(g.f);},650);
+}
+
+/* ── counter / reset / mute ── */
+function updateCount(){countEl.textContent=visited.length+' / '+N+' fates revealed';}
+updateCount();
+
+resetBtn.addEventListener('click',()=>{
+  visited=[];store.set('tarot.visited',visited);
+  cards.forEach(c=>{c.classList.remove('visited');c.title='';});
+  updateCount();
+  msg.textContent='the deck has forgotten you — draw again';
+});
+
+function renderMute(){muteBtn.textContent=muted?'♪ off':'♪ on';}
+muteBtn.addEventListener('click',()=>{
+  muted=!muted;store.set('tarot.muted',muted);renderMute();
+  if(!muted)sfx.flip();
+});
+renderMute();
+
+/* ── keyboard: arrows walk the spread, Enter taps, Esc clears ── */
+document.addEventListener('keydown',e=>{
+  if(entering)return;
+  const onCard=e.target instanceof HTMLElement&&e.target.classList.contains('card');
+  if(e.key==='Escape'){e.preventDefault();deselect();}
+  else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();
+    const step=e.key==='ArrowRight'?1:-1;
+    const i=sel<0?0:(sel+step+N)%N;
+    select(i);
+    cards[i].focus({preventScroll:true});
+  }
+  else if((e.key==='Enter'||e.key===' ')&&!onCard&&sel>=0){
+    e.preventDefault();enter(sel);
+  }
+});
+
+/* clicking the void clears the selection */
+document.addEventListener('click',e=>{
+  if(sel<0||entering)return;
+  if(!e.target.closest('.card'))deselect();
+});
+
+/* ── starfield: twinkling stars, rising motes, passing comets ── */
+(function(){
+  const cv=document.getElementById('sky'),ctx=cv.getContext('2d');
+  let W=0,H=0;
+  const fit=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight;};fit();
+  addEventListener('resize',fit);
+  const stars=Array.from({length:170},()=>({
+    x:Math.random(),y:Math.random()*.8,r:.4+Math.random()*1.3,
+    p:Math.random()*6.28,s:.4+Math.random()*1.6
+  }));
+  const motes=Array.from({length:22},()=>({
+    x:Math.random(),y:.25+Math.random()*.85,r:.7+Math.random()*1.5,
+    v:.00012+Math.random()*.00035,w:Math.random()*6.28
+  }));
+  let comet=null,nextComet=performance.now()+5000+Math.random()*9000;
+
+  function paint(t){
+    ctx.clearRect(0,0,W,H);
+    /* stars */
+    for(const st of stars){
+      const a=.18+.7*(.5+.5*Math.sin(t*.0012*st.s+st.p));
+      ctx.fillStyle='rgba(240,224,180,'+a.toFixed(3)+')';
+      ctx.beginPath();
+      ctx.arc(st.x*W,st.y*H,st.r,0,6.283);
+      ctx.fill();
+    }
+    /* golden motes drifting upward */
+    for(const m of motes){
+      m.y-=m.v;
+      if(m.y<-.02){m.y=1.02;m.x=Math.random();}
+      const a=.22+.2*Math.sin(t*.001+m.w);
+      ctx.fillStyle='rgba(255,209,102,'+a.toFixed(3)+')';
+      ctx.beginPath();
+      ctx.arc(m.x*W,m.y*H+Math.sin(t*.0008+m.w)*6,m.r,0,6.283);
+      ctx.fill();
+    }
+    /* an occasional comet */
+    if(!comet&&t>nextComet){
+      comet={x:Math.random()*.7+.1,y:Math.random()*.25,life:0};
+    }
+    if(comet){
+      comet.life+=1;
+      const k=comet.life/70,hx=comet.x*W+k*W*.5,hy=comet.y*H+k*H*.35;
+      const tail=Math.max(0,90-k*60);
+      const grad=ctx.createLinearGradient(hx-tail,hy-tail*.4,hx,hy);
+      grad.addColorStop(0,'rgba(255,209,102,0)');
+      grad.addColorStop(1,'rgba(255,236,180,.8)');
+      ctx.strokeStyle=grad;ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(hx-tail,hy-tail*.4);ctx.lineTo(hx,hy);ctx.stroke();
+      if(k>=1){comet=null;nextComet=t+8000+Math.random()*14000;}
+    }
+  }
+  if(reduceMotion){paint(0);}
+  else{(function loop(t){paint(t);requestAnimationFrame(loop);})(0);}
+})();
 </script>
-</body></html> 
+</body>
+</html> 
