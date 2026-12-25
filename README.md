@@ -1,86 +1,95 @@
 # 🐱 Gam Lub (purr)
 
-**A playful universe of browser games.** Explore 19 games and interactive experiences through a 3D globe, discover something new with search, or browse the mobile-friendly game grid. From quick puzzles to arcade action, there’s always another game to try.
+**A playful universe of browser games, dealt as a tarot deck.** The homepage fans out 26 tarot cards — every card hides a game. Flip one to see your fate, then tap the same card again to enter it. From quick puzzles to arcade action, there is always another game to try.
 
 [Play Gam Lub](https://anas68755.github.io/purr/)
 
-## Find your next favorite
+## Draw a card
 
-Jump into a mix of playful challenges, strategy, puzzles, and interactive adventures—all in your browser.
+- **First click flips the card.** It lifts out of the fan, turns face up, and reveals the game hidden behind it.
+- **Second click on the same card enters the game.** Clicking a different card simply selects that one instead.
+- Cards whose games you already entered are remembered in your browser (`localStorage` key `tarot.visited`).
+- One file, zero dependencies: the Tarot Hub is a single `index.html` with inline CSS and vanilla JavaScript.
 
-### The collection
+## The collection (26 games)
 
-Truth or Dare (330+ English and 300+ Arabic prompts) · Chess Cards · Horror game · Void Breaker · Calc Chall · Purr Clicker · Clash Kingdoms · Catch The Cat · Tik Tak Toe · Civilization Evo Sim · الساحر الناجي · Shadowrise EN · CyberHack Sim · Russian Roulette · 2048 · Neon Monopoly X · Keyboar · Echo Cartographer · Bat in the Shadows
+Truth or Dare (330+ English and 300+ Arabic prompts) · Chalky · Chess Cards · Horror game · Void Breaker · Calc Chall · Purr Clicker · Clash Kingdoms · Catch The Cat · Misprint Run · Lumen Rift · Tik Tak Toe · Civilization Evo · الساحر الناجي (Survivor AR) · Shadowrise EN · CyberHack Sim · Russian Roulette · 2048 · Lanternbound · Neon Monopoly X · Keyboar · Echo Cartographer · Bat in the Shadows · Gloopy Meadow · Lamplighter Deep · Crown of Tiny Realms
 
 ## Made for easy play
 
-- Explore the collection through a 3D globe, search, or a mobile-friendly grid.
-- Play directly in your browser—no installation required.
+- Play directly in your browser — no installation required.
 - Game progress, high scores, and saves are stored in your browser with `localStorage` and stay on that device.
-- Civilization Evo Sim additionally keeps its world state in a free Supabase cloud table so the world keeps living between visits (see `games/civilization/scripts/tick.js`).
-- Some games use external libraries or fonts, which require an internet connection.
+- Clash Kingdoms can additionally sync its save to a free Supabase project (see `games/clash/CLOUD_SETUP.md`); without configuration the game runs fully offline.
+- Gloopy Meadow's "Play together" runs on a free Supabase Realtime relay, so co-op needs no server of your own (`games/gloopy/js/net_supa.js`).
+- Some games load external libraries or fonts — for example three.js in `games/novaib.html` — which require an internet connection.
 
 ## Project structure
 
-Each game lives in its own folder under `games/<name>/` with a separate `index.html`, stylesheet, and scripts, so files stay small and easy to edit:
+Each game lives in its own folder under `games/<name>/` with a separate `index.html`, stylesheet, and scripts, so files stay small and easy to edit. Four games are single standalone HTML files instead:
 
 ```
+index.html     the Tarot Hub — 26 cards fanned into a deck
+chalky.html    the Chalky chalkboard toy, standalone at the repo root
 games/
-  2048/           index.html · css/style.css · js/game.js
-  survivor-ar/    index.html · css/style.css · js/game-01..03.js
-  ...             15 games as real css/js folders (2048, calc-chall, keyboar,
-                  echo, purch, purr-clicker, revolver, monopoly, tiktak,
-                  bat-in-the-shadows, chard, truda, cack, survivor, survivor-ar)
-  clash/          already a modular css/js game (left untouched)
-  horror/         already a modular css/js game (left untouched)
-  civilization/   the cloud-backed evolution sim (untouched core scripts)
+  2048/  bat-in-the-shadows/  cack/  calc-chall/  chard/  clash/  crown-of-tiny-realms/
+  echo/  gloopy/  horror/  keyboar/  lamplighter-deep/  lanternbound/  monopoly/
+  purch/  purr-clicker/  revolver/  survivor/  survivor-ar/  tiktak/  truda/  voidbreaker/
+  _shared/    shared runtime (docs: games/_shared/PIXEL-ICONS.md):
+              px-icons.png + px-icons.js · 1113 pixel icons with emoji skinning
+              achievements.js · fullscreen-touch.js · cloud.js (Supabase cloud kit)
+  chalky.html · lumen.html · misprint.html    standalone single-file games
+  novaib.html  "The Chained Heart" — a three.js dark-fantasy scene whose
+               orbiting orbs lead back into the games
 ```
-
-The classic single-file versions (`games/<name>.html`) are now tiny redirect stubs pointing to their new folders, so every old URL keeps working. `clash/` and `horror/` were already modular multi-file games and were left untouched; the old shared runtime splitter (`games/_runtime/`) is no longer referenced by any page and has been removed.
 
 ---
 
 ## العربية
 
-**عالم ممتع لألعاب المتصفح.** استكشف ١٩ لعبة وتجربة تفاعلية عبر كرة أرضية ثلاثية الأبعاد، واكتشف ألعابًا جديدة باستخدام البحث أو تصفح الشبكة المناسبة للهاتف. من الألغاز السريعة إلى ألعاب الحركة، هناك دائمًا لعبة جديدة لتجربتها.
+**عالم ممتع لألعاب المتصفح، يُوزَّع الآن كبطاقات تاروت.** تنشر الصفحة الرئيسة ٢٦ بطاقة تاروت كمروحة — خلف كل بطاقة لعبة. اقلب البطاقة لترى مصيرك، ثم اضغط البطاقة نفسها مرة ثانية لتدخل اللعبة.
 
 [العب Gam Lub](https://anas68755.github.io/purr/)
 
-### اكتشف لعبتك المفضلة
+### اسحب بطاقة
 
-استمتع بمجموعة متنوعة من التحديات والألغاز وألعاب الاستراتيجية والمغامرات التفاعلية، مباشرةً في متصفحك.
+- **النقرة الأولى تقلب البطاقة:** ترتفع من المروحة وتستدير لوجهها وتكشف اللعبة خلفها.
+- **النقرة الثانية على البطاقة نفسها تدخل اللعبة.** الضغط على بطاقة أخرى يختارها بدلًا منها.
+- تتذكّر الصفحة البطاقات التي دخلت ألعابها في متصفحك (مفتاح `tarot.visited` في `localStorage`).
+- ملف واحد بلا اعتماديات: كومة التاروت هي `index.html` واحد بـ CSS و JavaScript مضمّنين.
 
-### مجموعة الألعاب
+### مجموعة الألعاب (٢٦ لعبة)
 
-حقيقة أم جرأة (أكثر من ٣٣٠ سؤالًا بالإنجليزية و٣٠٠ بالعربية) · بطاقات الشطرنج · الممر النفسي · محطم الفراغ · لعبة الحساب · نقرة القط · ممالك الصراع · أمسك القطة · إكس-أوه · محاكي تطور الحضارة · الساحر الناجي · Shadowrise بالإنجليزية · محاكي الاختراق الإلكتروني · الروليت الروسية · ٢٠٤٨ · مونوبولي نيون إكس · اختبار سرعة الكتابة · رسام خرائط الصدى · الخفاش في الظلال
+حقيقة أم جرأة (أكثر من ٣٣٠ سؤالًا بالإنجليزية و٣٠٠ بالعربية) · تشالكي · بطاقات الشطرنج · الممر النفسي · محطم الفراغ · لعبة الحساب · نقرة القط · ممالك الصراع · أمسك القطة · رحلة الطبعة الخاطئة · صدع النور (لومن ريفت) · إكس-أوه · محاكي تطور الحضارة · الساحر الناجي · Shadowrise بالإنجليزية · محاكي الاختراق الإلكتروني · الروليت الروسية · ٢٠٤٨ · المقيَّد بالفانوس · مونوبولي نيون إكس · اختبار سرعة الكتابة · رسام خرائط الصدى · الخفاش في الظلال · مرج غلوبي · وقّاد المصابيح في الأعماق · تاج الممالك الصغيرة
 
 ### تجربة لعب سهلة
 
-- استكشف الألعاب عبر الكرة ثلاثية الأبعاد أو البحث أو الشبكة الملائمة للهاتف.
-- العب مباشرةً في المتصفح دون الحاجة إلى تثبيت.
+- العب مباشرةً في المتصفح دون تثبيت.
 - يُحفَظ التقدم وأعلى النتائج وملفات الحفظ في `localStorage` وتبقى على الجهاز نفسه.
-- محاكي الحضارة يحفظ حالة العالم في جدول Supabase مجاني حتى يستمر العالم في النمو بين الزيارات (انظر `games/civilization/scripts/tick.js`).
-- تستخدم بعض الألعاب مكتبات أو خطوطًا خارجية، وقد تحتاج هذه الميزات إلى اتصال بالإنترنت.
+- تستطيع «ممالك الصراع» مزامنة الحفظ مع مشروع Supabase مجاني (راجع `games/clash/CLOUD_SETUP.md`)، وبدون الإعداد تعمل اللعبة أوفلاين تمامًا.
+- خاصية «العب معًا» في «مرج غلوبي» تعمل عبر مرحل Supabase Realtime مجاني فلا تحتاج خادمًا خاصًا (`games/gloopy/js/net_supa.js`).
+- بعض الألعاب تحمّل مكتبات أو خطوطًا خارجية — مثل three.js في `games/novaib.html` — وتحتاج اتصالًا بالإنترنت.
 
 ## بنية المشروع
 
-كل لعبة لها مجلدها الخاص تحت `games/<name>/` بملف `index.html` وملفات أنماط وسكربتات منفصلة، لتسهيل التعديل وتقليل حجم الملفات:
+كل لعبة لها مجلدها الخاص تحت `games/<name>/` بملف `index.html` وملفات أنماط وسكربتات منفصلة، وأربع ألعاب هي ملفات HTML مفردة:
 
 ```
+index.html     كومة التاروت — ٢٦ بطاقة منشورة كمروحة
+chalky.html    لعبة رجال الطباشير، متوفرة كملف مستقل في جذر المستودع
 games/
-  2048/           index.html · css/style.css · js/game.js
-  survivor-ar/    index.html · css/style.css · js/game-01..03.js
-  ...             ١٥ لعبة كمجلدات حقيقية بملفات css/js
-  clash/          لعبة ملفات متعددة (css/js) منذ البداية (بدون تعديل)
-  horror/         لعبة ملفات متعددة (css/js) منذ البداية (بدون تعديل)
-  civilization/   محاكي الحضارة المدعوم بالسحابة (بدون تعديل)
+  2048/  bat-in-the-shadows/  cack/  calc-chall/  chard/  clash/  crown-of-tiny-realms/
+  echo/  gloopy/  horror/  keyboar/  lamplighter-deep/  lanternbound/  monopoly/
+  purch/  purr-clicker/  revolver/  survivor/  survivor-ar/  tiktak/  truda/  voidbreaker/
+  _shared/    المشغّل المشترك (الشرح في games/_shared/PIXEL-ICONS.md):
+              px-icons.png + px-icons.js · ١١١٣ أيقونة بكسلية مع تحويل تلقائي للإيموجي
+              achievements.js · fullscreen-touch.js · cloud.js (عدّة Supabase السحابية)
+  chalky.html · lumen.html · misprint.html    ألعاب مفردة الملف
+  novaib.html  «القلب المقيَّد» — مشهد فانتازيا مظلم بـ three.js تدور حوله كرات تقود إلى الألعاب
 ```
-
-النسخ أحادية الملف القديمة (`games/<name>.html`) أصبحت الآن صفحات تحويل صغيرة تشير إلى المجلدات الجديدة، لذا كل الروابط القديمة تعمل. كانت `clash/` و `horror/` منذ البداية لعبتين متعددتَي الملفات ولم تُلمس؛ ولم يعد أي صفحة تشير إلى مُحمّل الفصل المشترك القديم (`games/_runtime/`) وقد حُذف.
 
 ## Icon pack permission (to do)
 
-The shared icons in `games/_shared/px-icons.png` are **not yet cleared**. Some are from [Kenney](https://kenney.nl/) (CC0: free to publish and sell). The source of the others is unknown, so do not sell a build that includes the atlas until this is filled in.
+The shared icons in `games/_shared/px-icons.png` — 1113 pixel icons (16×16) in one atlas, skinned onto emoji automatically by `px-icons.js` — are **not yet cleared**. The extra tiles are from Kenney "Tiny" packs (CC0: free to publish and sell). The rest of the pack was supplied by the repo owner, so keep its license file next to the atlas if it has one, and do not sell a build that includes the atlas until the source is confirmed.
 
 1. **Find the source** of each group of icons (download history, the original `k.zip`, a reverse image search).
 2. **Check the license** allows: publishing in a public repo, commercial use and changes. "Free to download" alone is not enough.
@@ -90,5 +99,5 @@ The shared icons in `games/_shared/px-icons.png` are **not yet cleared**. Some a
 
 | Icons | Source link | License | Credit required | Proof file |
 |---|---|---|---|---|
-| Kenney icons (list the names) | https://kenney.nl/ | CC0 | No | |
-| Others | | | | |
+| Kenney "Tiny" pack extras | https://kenney.nl/ | CC0 | No | |
+| Owner-supplied pack (list the groups) | (to find) | (to confirm) | (unknown) | |
