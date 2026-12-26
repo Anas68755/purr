@@ -154,7 +154,7 @@ const Core = {
 AS.Core = Core; AS.Log = Log; AS.U = U; AS.Bus = Bus;
 /* ══════════════════════ Data/I18N — الترجمة المركزية ══════════════════════ */
 const I18N = {
-  _lang: 'ar',
+  _lang: 'en',
   lang() { return this._lang; },
   t(key) {
     const d = this.dict[this._lang];
@@ -166,7 +166,7 @@ const I18N = {
     this._lang = l;
     document.documentElement.lang = l;
     document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
-    try { localStorage.setItem('as_lang', l); } catch (e) { }
+    try { localStorage.setItem('as_lang', l); localStorage.setItem('purr_lang', l); } catch (e) { }
     Bus.emit('langChanged', l);
   },
   apply(root) {
@@ -695,7 +695,7 @@ const Save = {
   defaults() {
     return {
       ver: 2, createdAt: Date.now(),
-      lang: 'ar',
+      lang: (() => { try { return localStorage.getItem('purr_lang') === 'ar' ? 'ar' : 'en'; } catch (e) { return 'en'; } })(),
       settings: { sfx: 0.7, music: 0.5, perf: false, fps: false, haptics: true, shake: true, uiScale: 1, deadzone: 0.15, autoaim: true, batterySaver: true },
       gold: 0, shards: 0,
       unlockedChars: ['arcane'], unlockedCompanions: ['none'], unlockedStages: ['crypt'], selectedChar: 'arcane', selectedStage: 'crypt', selectedComp: 'none',
@@ -827,6 +827,7 @@ const Save = {
     this.Meta = this.merge(this.defaults(), raw || {});
     if (!raw && I18N) { try { const l = localStorage.getItem('as_lang'); if (l) this.Meta.lang = l; } catch (e) { } }
     this._ready = true;
+    try { const s = localStorage.getItem('purr_lang'); if (s === 'en' || s === 'ar') this.Meta.lang = s; } catch (e) { }
     Meta = this.Meta; // الربط العالمي الذي تعتمده كل الأنظمة
     AS.Meta = Meta;
     return Meta;

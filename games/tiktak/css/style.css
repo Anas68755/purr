@@ -173,3 +173,4 @@
 
 .cell.fading .icon { animation: fadeWarn .9s ease-in-out infinite alternate; }
 @keyframes fadeWarn { to { opacity: .25; } }
+input[type="text"] { min-width: 0; max-width: 100%; }

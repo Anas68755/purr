@@ -1,0 +1,66 @@
+/* English / Arabic switcher shared by the whole site. English is the default; the choice is stored.
+   Use: PurrLang([[english, arabic], ...]). Either side may be the page's original text.
+   "{}" stands for a changing part (a name, a number). Text not in the list is left as it is. */
+window.PurrLang = function (pairs) {
+  'use strict';
+  let lang = 'en';
+  try { lang = localStorage.getItem('purr_lang') === 'ar' ? 'ar' : 'en'; } catch (e) {}
+  const norm = s => s.replace(/\s+/g, ' ').trim();
+  const core = s => s.replace(/^[^\p{L}\p{N}(]+|[^\p{L}\p{N}.!?…:)]+$/gu, '');
+  const to = lang === 'ar' ? 1 : 0, from = 1 - to, exact = new Map(), patterns = [];
+  for (const p of pairs) {
+    const src = norm(p[from]), out = p[to];
+    if (src.includes('{}'))
+      patterns.push([new RegExp('^' + src.split('{}').map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.*?)') + '$'), out]);
+    else {
+      exact.set(src, out);
+      const c = core(src);                                   // also match the text without its emoji
+      if (c && c !== src && !exact.has(c)) exact.set(c, core(out));
+    }
+  }
+  function tr(s, depth) {
+    const key = norm(s);
+    if (!key) return s;
+    let out = exact.get(key);
+    if (out === undefined) for (const [re, o] of patterns) {
+      const m = key.match(re);
+      if (m) { let i = 1; out = o.replace(/\{\}/g, () => tr(m[i++], 1)); break; }
+    }
+    if (out === undefined) {
+      const c = core(key);
+      if (c !== key && exact.has(c)) out = key.replace(c, () => exact.get(c));
+    }
+    if (out === undefined && !depth) {
+      const parts = key.split(/( — | · )/);
+      if (parts.length > 1) { const t = parts.map(x => tr(x, 1)).join(''); if (t !== key) out = t; }
+      else if (/^(— | · )|( —| ·)$/.test(key)) out = key.replace(/[^—·]+/, x => ' ' + tr(x.trim(), 1) + ' ').trim();
+    }
+    return out === undefined ? s : s.match(/^\s*/)[0] + out + s.match(/\s*$/)[0];
+  }
+  const ATTRS = ['placeholder', 'title', 'aria-label'];
+  function walk(n) {
+    if (n.nodeType === 3) { const t = tr(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; return; }
+    if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
+    for (const a of ATTRS) if (n.hasAttribute(a)) { const v = n.getAttribute(a), t = tr(v); if (t !== v) n.setAttribute(a, t); }
+    if (n.tagName === 'INPUT' && n.type === 'text' && n.value === n.defaultValue && n.value) n.defaultValue = n.value = tr(n.value);
+    n.childNodes.forEach(walk);
+  }
+  function start() {
+    const root = document.documentElement;
+    root.lang = lang; root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.title = tr(document.title);
+    walk(document.body);
+    new MutationObserver(list => list.forEach(m => {
+      if (m.type === 'childList') m.addedNodes.forEach(walk); else walk(m.target);
+    })).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    const b = document.createElement('button');
+    b.id = 'purr-lang'; b.type = 'button'; b.textContent = lang === 'ar' ? 'English' : 'العربية';
+    b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;padding:6px 12px;border-radius:16px;border:1px solid #fff6;background:#000b;color:#fff;font:14px sans-serif;cursor:pointer';
+    b.onclick = e => { e.stopPropagation(); try { localStorage.setItem('purr_lang', lang === 'ar' ? 'en' : 'ar'); } catch (x) {} location.reload(); };
+    document.body.appendChild(b);
+  }
+  if (document.body && document.readyState !== 'loading') start(); else addEventListener('DOMContentLoaded', start);
+  const api = { lang, t: tr };
+  for (const fn of ['alert', 'confirm']) { const f = window[fn].bind(window); window[fn] = s => f(tr(String(s))); }
+  return api;
+};
