@@ -5,7 +5,7 @@ window.PurrLang = function (pairs) {
   'use strict';
   let lang = 'en';
   try { lang = localStorage.getItem('purr_lang') === 'ar' ? 'ar' : 'en'; } catch (e) {}
-  const norm = s => s.replace(/\s+/g, ' ').trim();
+  const norm = s => s.normalize('NFC').replace(/\s+/g, ' ').trim();
   const core = s => s.replace(/^[^\p{L}\p{N}(]+|[^\p{L}\p{N}.!?…:)]+$/gu, '');
   const to = lang === 'ar' ? 1 : 0, from = 1 - to, exact = new Map(), patterns = [];
   for (const p of pairs) {
