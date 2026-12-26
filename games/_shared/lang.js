@@ -22,13 +22,13 @@ window.PurrLang = function (pairs) {
     const key = norm(s);
     if (!key) return s;
     let out = exact.get(key);
-    if (out === undefined) for (const [re, o] of patterns) {
-      const m = key.match(re);
-      if (m) { let i = 1; out = o.replace(/\{\}/g, () => tr(m[i++], 1)); break; }
-    }
     if (out === undefined) {
       const c = core(key);
       if (c !== key && exact.has(c)) out = key.replace(c, () => exact.get(c));
+    }
+    if (out === undefined) for (const [re, o] of patterns) {
+      const m = key.match(re);
+      if (m) { let i = 1; out = o.replace(/\{\}/g, () => tr(m[i++], 1)); break; }
     }
     if (out === undefined && !depth) {
       const parts = key.split(/( — | · )/);

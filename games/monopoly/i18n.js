@@ -1,4 +1,5 @@
-PurrLang([["Properties: {} • Shield: {} • Cards: {}","العقارات: {} • الدرع: {} • بطاقات: {}"],
+PurrLang([["{} paid {} to {}.","{} دفع {} إلى {}."],
+["Properties: {} • Shield: {} • Cards: {}","العقارات: {} • الدرع: {} • بطاقات: {}"],
 ["An upgraded HTML version with new neon rules: a dynamic economy, market-shifting cards, upgrades and special zones.","نسخة HTML متطورة بقواعد نيـون جديدة: اقتصاد ديناميكي، بطاقات تقلب السوق، ترقيات، ومناطق خاصة."],
 ["Start / reset","بدء/إعادة ضبط"],
 ["New rules","القواعد الجديدة"],
