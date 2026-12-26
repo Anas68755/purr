@@ -50,6 +50,8 @@ window.PurrLang = function (pairs, opts) {
     root.lang = lang;
     // keepDir: games designed left-to-right keep their layout; only the words change
     if (!(opts && opts.keepDir)) root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    // in an unmirrored layout, let each line take its own direction so Arabic punctuation lands correctly
+    if (lang === 'ar' && opts && opts.keepDir) document.head.appendChild(document.createElement('style')).textContent = 'body *{unicode-bidi:plaintext}';
     document.title = tr(document.title);
     walk(document.body);
     new MutationObserver(list => list.forEach(m => {
