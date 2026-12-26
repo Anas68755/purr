@@ -62,6 +62,22 @@ window.PurrLang = function (pairs, opts) {
     b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;padding:6px 12px;border-radius:16px;border:1px solid #fff6;background:#000b;color:#fff;font:14px sans-serif;cursor:pointer';
     b.onclick = e => { e.stopPropagation(); try { localStorage.setItem('purr_lang', lang === 'ar' ? 'en' : 'ar'); } catch (x) {} location.reload(); };
     document.body.appendChild(b);
+    // never sit on top of a game's own controls: move to the first free spot
+    const SPOTS = [['left', 'bottom'], ['right', 'bottom'], ['left', 'top'], ['right', 'top']];
+    const busy = () => {
+      const r = b.getBoundingClientRect();
+      return [[r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.right - 2, r.bottom - 2], [r.left + r.width / 2, r.top + r.height / 2]]
+        .some(([x, y]) => document.elementsFromPoint(x, y).some(el => el !== b && el.closest('button, a, input, select, textarea, [onclick], [role="button"]')));
+    };
+    function place() {
+      for (const [h, v] of SPOTS) {
+        b.style.left = b.style.right = b.style.top = b.style.bottom = 'auto';
+        b.style[h] = b.style[v] = '8px';
+        if (!busy()) { b.style.visibility = 'visible'; return; }
+      }
+      b.style.visibility = 'hidden';                       // every corner is in use on this screen
+    }
+    place(); addEventListener('resize', place); setInterval(place, 1000);
   }
   if (document.body && document.readyState !== 'loading') start(); else addEventListener('DOMContentLoaded', start);
   // text that games draw on a canvas
