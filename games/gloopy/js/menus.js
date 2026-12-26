@@ -116,7 +116,7 @@ const SCREENS = {
       ${toggleRow('hints', '💡 Hints', 'Short tips while you play')}
       <div class="ssec">Look &amp; feel</div>
       ${toggleRow('lighting', '🌙 Night lighting', 'Turn off if your device feels warm')}
-      ${segRow('lang', '🌍 Language', ['Auto', 'English', 'العربية'], -1)}
+      ${segRow('lang', '🌍 Language', ['English', 'العربية'], 0)}
       ${segRow('particles', '✨ Particles &amp; rain', ['Low', 'Medium', 'High'])}
       ${segRow('dayLen', '⏳ Day length', ['Calm · 6 min', 'Normal · 4 min', 'Quick · 2½ min'])}
       <div class="ssec">Data</div>
@@ -606,7 +606,7 @@ $('#mBody').addEventListener('click', e => {
     case 'tab': cur.opts.tab = v; Sound.play('click', 0.5); renderScreen(); break;
     case 'tg': profile.settings[k] = !profile.settings[k]; if (k === 'sfx') Sound.setSfx(profile.settings.sfx); else if (k === 'music') Sound.setMusic(profile.settings.music);
                applySettings(); saveProfile(); Sound.play('click', 0.6); renderScreen(true); break;
-    case 'seg': profile.settings[k] = parseInt(v, 10); saveProfile(); if (k === 'lang') applyLanguage(); Sound.play('click', 0.6); renderScreen(true); break;
+    case 'seg': profile.settings[k] = parseInt(v, 10); saveProfile(); if (k === 'lang') { try { localStorage.setItem('purr_lang', v === '1' || v === 1 ? 'ar' : 'en'); } catch (e2) { } applyLanguage(); } Sound.play('click', 0.6); renderScreen(true); break;
     case 'claimch': { const w = b.dataset.w === '1', c = (w ? game.board.weekly : game.board.daily)[parseInt(b.dataset.i, 10)]; claimChallenge(c, w); renderScreen(true); break; }
     case 'redeem': redeemToken(id); renderScreen(true); break;
     case 'travel': if (travelTo(id)) closeModal(); else renderScreen(true); break;

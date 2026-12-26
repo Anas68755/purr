@@ -106,7 +106,7 @@ function i18nStartObserver() {
 }
 
 /* ---------------- language switch ---------------- */
-const i18nAuto = () => (typeof navigator !== 'undefined' && /^ar/i.test(navigator.language || '')) ? 'ar' : 'en';
+const i18nAuto = () => (() => { try { return localStorage.getItem('purr_lang') === 'ar' ? 'ar' : 'en'; } catch (e) { return 'en'; } })();
 function setLang(l) {
   if (l !== 'ar') l = 'en';
   I18N.lang = l; I18N.cache.clear();
@@ -114,10 +114,10 @@ function setLang(l) {
   document.documentElement.lang = l; document.documentElement.dir = 'ltr';
   if (document.body) { document.body.classList.toggle('rtl', l === 'ar'); i18nStartObserver(); trDom(document.body); }
 }
-// settings.lang: -1 = follow the browser, 0 = English, 1 = العربية
+// the site-wide choice (purr_lang) decides; settings.lang only mirrors it: 0 = English, 1 = العربية
 function applyLanguage() {
-  const v = profile.settings.lang;
-  setLang(v === 1 ? 'ar' : v === 0 ? 'en' : i18nAuto());
+  setLang(i18nAuto());
+  profile.settings.lang = I18N.lang === 'ar' ? 1 : 0;   // keep the settings highlight in step
 }
 const isRtl = () => I18N.lang === 'ar';
 

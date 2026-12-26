@@ -123,6 +123,7 @@
 
         function toggleLanguage() {
             currentLang = (currentLang === 'en') ? 'ar' : 'en';
+            try { localStorage.setItem('purr_lang', currentLang); } catch (e) { }
             document.getElementById('langToggle').textContent = currentLang.toUpperCase();
             document.documentElement.dir = (currentLang === 'ar') ? 'rtl' : 'ltr';
             document.body.dir = (currentLang === 'ar') ? 'rtl' : 'ltr';
@@ -169,7 +170,7 @@
             for (let i = 0; i < diffOpts.length; i++) {
                 const idx = diffOpts[i].value - 1;
                 if (idx >= 0 && idx < diffKeys.length) {
-                    diffOpts[i].textContent = t('difficulty.' + diffKeys[idx]);
+                    diffOpts[i].textContent = t('difficulty')[idx];
                 }
             }
 
@@ -1133,13 +1134,14 @@
             initializeBoard();
             initializeDeck();
             updateEvalBar();
-            // Set initial language to English
+            // English unless Arabic was chosen on the site
             currentLang = 'en';
             document.getElementById('langToggle').textContent = 'EN';
             document.documentElement.dir = 'ltr';
             document.body.dir = 'ltr';
             document.getElementById('board').dir = 'ltr';
             document.getElementById('cardHand').dir = 'ltr';
+            if ((() => { try { return localStorage.getItem('purr_lang') === 'ar' ? 'ar' : 'en'; } catch (e) { return 'en'; } })() === 'ar') toggleLanguage();
             updateLanguage();
             showMessage(t('messages.welcome'), t('messages.youPlayWhite'));
         });

@@ -239,3 +239,11 @@ i18nAdd({
   "Handy Rancher": "مربٍّ ماهر", "Craft 5 things in Survival mode.": "اصنع 5 أشياء في وضع البقاء.", "Critter Chaser": "مطارد الوحوش", "Defeat 25 critters.": "اهزم 25 وحشاً.", "Well Fed": "شبعان تماماً", "Eat 10 meals in Survival mode.": "تناول 10 وجبات في وضع البقاء.", "Stormy Weather": "طقس عاصف", "Live through a thunderstorm.": "اجتز عاصفة رعدية.",
   "Gather wood": "اجمع الخشب", "Gather fibre": "اجمع الألياف", "Survival ranch": "مزرعة البقاء",
 });
+
+i18nAddExact({
+  "Day": "اليوم",
+  "Gulp up slimes • Feed them • Tend the garden • Relax": "اشفط السلايمات • أطعمها • اعتنِ بالحديقة • استرخِ",
+  "🎮 NEW GAME": "🎮 لعبة جديدة",
+  "👑 RANCH FAME": "👑 لوحة شرف المزارع",
+  "A small, calm ranch game. No timers, no game over — just slimes, a garden and good weather.": "لعبة مزرعة صغيرة وهادئة. بلا مؤقتات ولا خسارة — فقط سلايمات وحديقة وطقس لطيف."
+});
