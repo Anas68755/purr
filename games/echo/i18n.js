@@ -1,4 +1,5 @@
-window.purr = PurrLang([["SCORE","النقاط"],["BEST","الأفضل"],["move","حركة"],["/click ping","/ نقرة للنبضة"],["SPACE","مسافة"],
+window.purr = PurrLang([["decoy lure","طُعم التمويه"],["sneak","تسلل"],["pause — pings wake the Listeners; Stalkers (purple) hunt footsteps","إيقاف — النبضات توقظ المنصتين، والمتربصون (البنفسجيون) يتبعون الخطوات"],
+["SCORE","النقاط"],["BEST","الأفضل"],["move","حركة"],["/click ping","/ نقرة للنبضة"],["SPACE","مسافة"],
 ["Echo Cartographer — Deep Caves","راسم الصدى — الكهوف العميقة"],
 ["LVL","مستوى"],
 ["SHARDS","شظايا"],
