@@ -1,7 +1,7 @@
 /* English / Arabic switcher shared by the whole site. English is the default; the choice is stored.
    Use: PurrLang([[english, arabic], ...]). Either side may be the page's original text.
    "{}" stands for a changing part (a name, a number). Text not in the list is left as it is. */
-window.PurrLang = function (pairs) {
+window.PurrLang = function (pairs, opts) {
   'use strict';
   let lang = 'en';
   try { lang = localStorage.getItem('purr_lang') === 'ar' ? 'ar' : 'en'; } catch (e) {}
@@ -47,7 +47,9 @@ window.PurrLang = function (pairs) {
   }
   function start() {
     const root = document.documentElement;
-    root.lang = lang; root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    root.lang = lang;
+    // keepDir: games designed left-to-right keep their layout; only the words change
+    if (!(opts && opts.keepDir)) root.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.title = tr(document.title);
     walk(document.body);
     new MutationObserver(list => list.forEach(m => {
@@ -60,6 +62,12 @@ window.PurrLang = function (pairs) {
     document.body.appendChild(b);
   }
   if (document.body && document.readyState !== 'loading') start(); else addEventListener('DOMContentLoaded', start);
+  // text that games draw on a canvas
+  const C = window.CanvasRenderingContext2D;
+  if (C && lang === 'ar') for (const fn of ['fillText', 'strokeText', 'measureText']) {
+    const f = C.prototype[fn];
+    C.prototype[fn] = function (s, ...rest) { return f.call(this, tr(String(s)), ...rest); };
+  }
   const api = { lang, t: tr };
   for (const fn of ['alert', 'confirm']) { const f = window[fn].bind(window); window[fn] = s => f(tr(String(s))); }
   return api;

@@ -3,6 +3,8 @@
 <meta name="claude:search" content="Lumen Rift is a neon top-down arena shooter. You pilot a light-ship through a warping grid, fighting waves of geometric enemies and rift-guardian bosses, dashing through danger and choosing a mutation after every wave. Looks like Geometry Wars with a shifting colour palette. Works with keyboard and mouse or touch sticks.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{--bg:#07060d}html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}</style></head><body><canvas id="c"></canvas>
+<script src="_shared/lang.js"></script>
+<script src="lumen.i18n.js"></script>
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d');
 let W=0,H=0;function rs(){W=c.width=innerWidth;H=c.height=innerHeight}rs();addEventListener('resize',rs);

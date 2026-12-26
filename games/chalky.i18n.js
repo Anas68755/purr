@@ -1,0 +1,12 @@
+window.purr = PurrLang([["Chalk box","صندوق الطباشير"],
+["Microphone input","إدخال الميكروفون"],
+["Dance to mic input","ارقص على صوت الميكروفون"],
+["OFF","إيقاف"],
+["Mic sensitivity","حساسية الميكروفون"],
+["Physics","الفيزياء"],
+["Spring constants","ثوابت النابض"],
+["Spring damping","تخميد النابض"],
+["Floor / wall friction","احتكاك الأرض والجدار"],
+["Reset physics","إعادة الفيزياء"],
+["tap to enable tilt","المس لتفعيل الإمالة"],
+["drag on the board to draw a ledge","اسحب على السبورة لرسم حافة"]], { keepDir: true });
