@@ -28,7 +28,8 @@ window.PurrLang = function (pairs, opts) {
     }
     if (out === undefined) for (const [re, o] of patterns) {
       const m = key.match(re);
-      if (m) { let i = 1; out = o.replace(/\{\}/g, () => tr(m[i++], 1)); break; }
+      // a reordering rule must not match its own output, or it would swap the words forever
+      if (m && !(/\{\d\}/.test(o) && !m.slice(1).every(x => exact.has(x)))) { let i = 1; out = o.replace(/\{(\d?)\}/g, (x, n) => tr(m[n || i++], 1)); break; }
     }
     if (out === undefined && !depth) {
       const parts = key.split(/( — | · )/);
@@ -63,19 +64,21 @@ window.PurrLang = function (pairs, opts) {
     b.onclick = e => { e.stopPropagation(); try { localStorage.setItem('purr_lang', lang === 'ar' ? 'en' : 'ar'); } catch (x) {} location.reload(); };
     document.body.appendChild(b);
     // never sit on top of a game's own controls: move to the first free spot
-    const SPOTS = [['left', 'bottom'], ['right', 'bottom'], ['left', 'top'], ['right', 'top']];
+    const SPOTS = [['left', 'bottom'], ['right', 'bottom'], ['left', 'top'], ['right', 'top'], ['left', '45%'], ['right', '45%']];
     const busy = () => {
       const r = b.getBoundingClientRect();
       return [[r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.right - 2, r.bottom - 2], [r.left + r.width / 2, r.top + r.height / 2]]
-        .some(([x, y]) => document.elementsFromPoint(x, y).some(el => el !== b && el.closest('button, a, input, select, textarea, [onclick], [role="button"]')));
+        .some(([x, y]) => document.elementsFromPoint(x, y).some(el => el !== b && (el.closest('button, a, input, select, textarea, [onclick], [role="button"]') ||
+          [...el.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim()))));
     };
     function place() {
       for (const [h, v] of SPOTS) {
         b.style.left = b.style.right = b.style.top = b.style.bottom = 'auto';
-        b.style[h] = b.style[v] = '8px';
+        b.style[h] = '8px';
+        if (v === '45%') b.style.top = v; else b.style[v] = '8px';
         if (!busy()) { b.style.visibility = 'visible'; return; }
       }
-      b.style.visibility = 'hidden';                       // every corner is in use on this screen
+      b.style.visibility = 'hidden';                       // every spot is in use on this screen
     }
     place(); addEventListener('resize', place); setInterval(place, 1000);
   }
