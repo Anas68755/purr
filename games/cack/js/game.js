@@ -148,6 +148,7 @@
         //  TERMINAL FUNCTIONS
         // ================================================================
         function print(line, className = '') {
+            if (window.purr) line = String(line).split('\n').map(window.purr.t).join('\n');
             const div = document.createElement('div');
             div.className = 'line ' + className;
             div.textContent = line;
@@ -169,6 +170,7 @@
         }
 
         function typeWriter(text, className = '', speed = 20) {
+            if (window.purr) text = String(text).split('\n').map(window.purr.t).join('\n');
             return new Promise(resolve => {
                 let i = 0;
                 const div = document.createElement('div');
@@ -185,6 +187,7 @@
         }
 
         function printAscii(art, className = 'ascii') {
+            if (window.purr) art = String(art).split('\n').map(window.purr.t).join('\n');
             const div = document.createElement('div');
             div.className = 'line ' + className;
             div.textContent = art;
