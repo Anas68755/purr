@@ -13,6 +13,8 @@ canvas{display:block;width:100%;height:100%}
 </head>
 <body>
 <canvas id="c"></canvas>
+<script src="../_shared/lang.js"></script>
+<script src="i18n.js"></script>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const IMG={};
@@ -478,7 +480,7 @@ draw=()=>{
  pic('pause',cw/2,24,30);pic('badge',cw/2-46,24,28);pic('x625',cw/2-92,24,26);disc(cw/2+46,24,15,'rgba(243,234,210,.3)');text(X.mute?'×':'♪',cw/2+46,30,18,'#f3ead2');
  if(X.badge){const a=ACH.find(a=>a.n===X.bname)||{t:3};tierPic(a.t,cw/2-84,56,30);text(TN[a.t]+': '+X.bname,cw/2-62,61,14,'#ffc857','left')}if(X.cpop>0)text('New collectable: '+X.cname,cw/2,96,13,'#59c9a5');if(X.lvpop>0)text(X.lvtxt,cw/2,78,14,'#ffc857');
  if(X.pause||X.note){box(0,0,cw,ch,'rgba(8,13,24,.88)');
-  if(X.note){pic('open',cw/2,ch*.3,64);const w=X.note.split(' ');let line='',y=ch*.45;for(const q of w){if((line+q).length>30){text(line,cw/2,y,16);y+=24;line=''}line+=q+' '}text(line,cw/2,y,16);text('Tap to close',cw/2,y+44,13,'#8fa3bf')}
+  if(X.note){pic('open',cw/2,ch*.3,64);const w=(window.purr?purr.t(X.note):X.note).split(' ');let line='',y=ch*.45;for(const q of w){if((line+q).length>30){text(line,cw/2,y,16);y+=24;line=''}line+=q+' '}text(line,cw/2,y,16);text('Tap to close',cw/2,y+44,13,'#8fa3bf')}
   else if(X.set){drawSettings()}
   else if(X.coll){drawColl()}
   else if(X.achv){
@@ -1149,7 +1151,7 @@ function catalog(){
 const gotCol=e=>COL.has(e.id)||(e.id[0]==='n'&&(ST.notes||[]).includes(+e.id.slice(1)));
 function collect(id){if(COL.has(id))return;COL.add(id);try{localStorage.setItem('ld_col',JSON.stringify([...COL]))}catch(e){}const e=catalog().find(q=>q.id===id);X.cname=e?e.n:'item';X.cpop=2.5;sfx('pick')}
 const _take=take;take=(k,d)=>{const nb=(ST.notes||[]).length,ok=_take(k,d);if(ok){if(k==='part')collect('p'+d.ic);else if(['bomb','shield','syringe','potion','ring','dice'].includes(k))collect(k);else if(k==='note'&&(ST.notes||[]).length>nb)collect('n'+ST.notes[ST.notes.length-1])}return ok};
-function wrapTxt(s,m){const w=s.split(' '),L=[];let l='';for(const q of w){if((l+q).length>m){L.push(l.trim());l=''}l+=q+' '}L.push(l.trim());return L}
+function wrapTxt(s,m){if(window.purr)s=purr.t(s);const w=s.split(' '),L=[];let l='';for(const q of w){if((l+q).length>m){L.push(l.trim());l=''}l+=q+' '}L.push(l.trim());return L}
 function drawColl(){
  const cat=catalog(),items=cat.filter(e=>!e.h),have=items.filter(gotCol).length,mc=Math.floor((cw-80)/5.4);
  text('Collectables',cw/2,34,22,'#ffc857');text(have+' / '+items.length,cw/2,54,13,'#8fa3bf');
@@ -1491,7 +1493,7 @@ const base=draw;draw=function(){base();
  low=isLow;hp=p.hp;rm=room;
  if(n>until)return;
  g.save();g.font='12px Trebuchet MS';g.textAlign='center';g.textBaseline='middle';
- const L=[''];for(const w of('“'+t+'”').split(' ')){const c=(L[L.length-1]+' '+w).trim();if(g.measureText(c).width>160&&L[L.length-1])L.push(w);else L[L.length-1]=c}
+ const L=[''];for(const w of('“'+(window.purr?purr.t(t):t)+'”').split(' ')){const c=(L[L.length-1]+' '+w).trim();if(g.measureText(c).width>160&&L[L.length-1])L.push(w);else L[L.length-1]=c}
  const w=Math.max(...L.map(l=>g.measureText(l).width))+16,h=L.length*15+9,ax=ox+p.x*scale,ay=oy+(p.y-22)*scale,x=Math.max(w/2+4,Math.min(cw-w/2-4,ax)),y=Math.max(4,ay-h-6);
  g.globalAlpha=Math.min(1,(until-n)/300);g.fillStyle='rgba(10,16,30,.5)';g.beginPath();g.roundRect(x-w/2,y,w,h,8);g.fill();
  g.beginPath();g.moveTo(ax-5,y+h-1);g.lineTo(ax,y+h+5);g.lineTo(ax+5,y+h-1);g.fill();

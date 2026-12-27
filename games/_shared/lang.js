@@ -85,9 +85,21 @@ window.PurrLang = function (pairs, opts) {
   if (document.body && document.readyState !== 'loading') start(); else addEventListener('DOMContentLoaded', start);
   // text that games draw on a canvas
   const C = window.CanvasRenderingContext2D;
+  const memo = new Map();
   if (C && lang === 'ar') for (const fn of ['fillText', 'strokeText', 'measureText']) {
     const f = C.prototype[fn];
-    C.prototype[fn] = function (s, ...rest) { return f.call(this, tr(String(s)), ...rest); };
+    C.prototype[fn] = function (s, ...rest) {          // games redraw every frame, so remember results
+      let o = memo.get(s);
+      if (o === undefined) { if (memo.size > 2000) memo.clear(); memo.set(s, o = tr(String(s))); }
+      if (fn === 'measureText' || !/[\u0600-\u06FF]/.test(o)) return f.call(this, o, ...rest);
+      // draw Arabic right-to-left so punctuation lands correctly, without moving the anchor point
+      const dir = this.direction, align = this.textAlign;
+      if (align === 'start') this.textAlign = dir === 'rtl' ? 'right' : 'left';
+      else if (align === 'end') this.textAlign = dir === 'rtl' ? 'left' : 'right';
+      this.direction = 'rtl';
+      f.call(this, o, ...rest);
+      this.direction = dir; this.textAlign = align;
+    };
   }
   const api = { lang, t: tr };
   for (const fn of ['alert', 'confirm']) { const f = window[fn].bind(window); window[fn] = s => f(tr(String(s))); }
