@@ -153,7 +153,7 @@ function openDialog(name, ref, lines, after) {
 }
 function nextLine() {
   if (dlg.i >= dlg.lines.length) { closeDialog(); return; }
-  dlg.text = dlg.lines[dlg.i++]; dlg.pos = 0; dlg.done = false; $('dtext').textContent = '';
+  dlg.text = dlg.lines[dlg.i++]; if (window.purr) dlg.text = window.purr.t(dlg.text); dlg.pos = 0; dlg.done = false; $('dtext').textContent = '';
 }
 function dialogAdvance() {
   if (!dlg) return;
