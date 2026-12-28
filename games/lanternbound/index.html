@@ -484,7 +484,7 @@ TOOLS.forEach((t,i)=>{const b=document.createElement('button');b.onclick=()=>{b.
 const water=()=>{const w=[[dir=='West'?-90:90,0],[0,90],[0,-90],[dir=='West'?90:-90,0]].find(([a,b])=>!has(S.x+a,S.y+b));return w&&[S.x+w[0],S.y+w[1]]};
 $('play').onclick=()=>{$('title').style.display='none';paused=false;say('You have one pickaxe. Gather wood and stone, then build a Furnace and Sawmill.')};
 $('opts').onclick=()=>{$('title').style.display='none';menu(true,'Settings')};$('mbtn').onclick=()=>menu(!paused);$('invb').onclick=()=>menu(true,'Items');$('dashb').onpointerdown=e=>{e.preventDefault();e.stopPropagation();dash()};$('zi').onclick=()=>setZoom((S.zoom||1)*1.15);$('zo').onclick=()=>setZoom((S.zoom||1)/1.15);$('use').onclick=()=>{const s=stationNear();if(s)go(s)};
-function update(dt0){const dt=dt0;BX=boxes();S.time+=dt;if(S.room)pzUpdate(dt);S.buff=Math.max(0,(S.buff||0)-dt);for(const k in S.buffs)if((S.buffs[k]-=dt)<=0){delete S.buffs[k];S.hp=Math.min(S.hp,mh())}swing-=dt;hurt-=dt;const night=S.time%150>95;
+function update(dt0){const dt=dt0;BX=boxes();S.time+=dt;if(S.room)pzUpdate(dt);S.buff=Math.max(0,(S.buff||0)-dt);for(const k in S.buffs)if((S.buffs[k]-=dt)<=0){delete S.buffs[k];S.hp=Math.min(S.hp,mh())}swing-=dt;hurt-=dt;bugs(dt);const night=S.time%150>95;
  let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(joy){mx=joy.dx/40;my=joy.dy/40}
  dashT-=dt;dashCd-=dt;if(Math.hypot(mx,my)>.2)lastMv=[mx,my];if(dashT>0){[mx,my]=lastMv;const k=Math.hypot(mx,my);mx/=k;my/=k}
  const m=Math.hypot(mx,my);moving=m>.2;if(m>.2){const sp=(S.tools.boots?165:110)*(S.tomes[6]?1.15:1)*(S.buff>0||S.buffs.speed>0?1.4:1)*(S.stam<=0?.6:1)*(dashT>0?3.5:1)*dt/Math.max(1,m);{const nx=S.x+mx*sp,ny=S.y+my*sp,stuck=solidAt(S.x,S.y+14,7);if(has(nx,S.y)&&(stuck||!solidAt(nx,S.y+14,11)))S.x=nx;if(has(S.x,ny)&&(stuck||!solidAt(S.x,ny+14,11)))S.y=ny}if(mx)dir=mx<0?'West':'East';face=angle(mx,my);cast=null}
@@ -514,6 +514,34 @@ function update(dt0){const dt=dt0;BX=boxes();S.time+=dt;if(S.room)pzUpdate(dt);S
  shots=shots.filter(s=>{s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.h){if(Math.hypot(S.x-s.x,S.y-s.y)<22){hit();return false}}else{const f=foes.find(f=>Math.hypot(f.x-s.x,f.y-s.y)<28);if(f){f.hp-=s.dmg;afflict(f,s.el,s.dmg);if(f.hp<=0)killFoe(f);return false}}return s.t>0});
  drops=drops.filter(d=>{const l=Math.hypot(S.x-d.x,S.y-d.y);if(l<(S.tomes[4]?220:110)&&room(d.k)){d.x+=(S.x-d.x)*dt*8;d.y+=(S.y-d.y)*dt*8}if(l<20){if(!addItem(d.k,1))return false;if(msgT<=0)say('Inventory full')}return true});
  if(S.hp<=0){S.room=null;pz=null;cast=null;S.hp=mh();S.food=60;S.x=S.y=P*T/2;foes=[];S.coins=S.coins/2|0;S.stam=100;say('You fainted and lost half your gold')}}
+// Insects: each kind moves its own way and leads with its head.
+// face = the direction the head points in the picture (canvas angle); side = drawn side-on, so mirror instead of flipping over
+const UP=-Math.PI/2,DEG=Math.PI/180;
+const BUGS=[{fly:1,v:30,turn:2.2,face:UP+40*DEG},                 // firefly: drifting loops
+ {fly:1,v:38,turn:4,wob:1.1,face:UP},                             // butterfly: zigzag flutter
+ {v:20,turn:5,go:1.6,rest:1.1,face:UP+35*DEG},                    // ladybird: walk, stop, turn
+ {v:16,turn:3,go:2,rest:1.4,face:UP},                             // scarab: slow march
+ {fly:1,v:34,turn:5,wob:1.3,face:UP},                             // moth: erratic
+ {fly:1,v:55,turn:6,wob:.6,face:Math.PI,side:1},                  // bumblebee: busy buzzing
+ {v:30,turn:6,go:.6,rest:2.2,face:-150*DEG,side:1},               // mantis: still, then a quick step
+ {fly:1,v:140,turn:12,go:.35,rest:1.3,face:UP+40*DEG},            // dragonfly: hover, then dart
+ {v:34,turn:3,wob:.7,face:UP-130*DEG},                            // centipede: winding crawl
+ {v:14,turn:2.5,go:2.4,rest:1.8,face:Math.PI,side:1}];            // horn beetle: heavy plod
+const bugOf=n=>n.t[0]=='n'?BUGS[+n.t.slice(1)]:null;
+function bugs(dt){if(S.room)return;for(const n of S.nodes){const B=bugOf(n);if(!B||Math.abs(n.x-S.x)>900||Math.abs(n.y-S.y)>900)continue;
+  if(n.a===undefined){n.hx=n.x;n.hy=n.y;n.a=n.ta=Math.random()*7;n.wt=Math.random();n.mv=1}
+  if((n.wt-=dt)<=0){n.mv=B.rest?!n.mv:1;n.wt=(n.mv?B.go||.8:B.rest||.8)*(.5+Math.random());if(n.mv)n.ta=n.a+(Math.random()-.5)*(B.go?4:2.4)}
+  const d=Math.atan2(Math.sin(n.ta-n.a),Math.cos(n.ta-n.a));n.a+=Math.max(-B.turn*dt,Math.min(B.turn*dt,d));
+  n.dir=n.a+(B.wob&&n.mv?Math.sin(S.time*9+n.hx)*B.wob:0);
+  if(!n.mv)continue;const x=n.x+Math.cos(n.dir)*B.v*dt,y=n.y+Math.sin(n.dir)*B.v*dt;
+  if(has(x,y)&&Math.hypot(x-n.hx,y-n.hy)<120&&(B.fly||!solidAt(x,y,8))){n.x=x;n.y=y}else{n.ta=Math.atan2(n.hy-n.y,n.hx-n.x)+(Math.random()-.5);n.a=n.ta;n.wt=.5;n.mv=1}}}
+function bugDraw(i,n,B,h){if(!i.naturalWidth)return;const w=h*i.naturalWidth/i.naturalHeight,a=n.dir===undefined?B.face:n.dir;
+  const lift=B.fly?6+Math.sin(tl*7+(n.hx||n.x))*2:0;if(B.fly)shadow(n.x,n.y+10,7);
+  g.save();g.translate(n.x+(n.shake>0?Math.sin(tl*60)*4:0),n.y-lift);
+  if(B.side&&Math.cos(a)>0){g.rotate(a-(Math.PI-B.face));g.scale(-1,1)}else g.rotate(a-B.face);
+  if(B.fly)g.scale(1,.86+.14*Math.abs(Math.sin(tl*22)));                 // wing beat
+  else if(n.mv)g.rotate(Math.sin(tl*24)*.07);                            // leg scuttle
+  g.drawImage(i,-w/2,-h/2,w,h);g.restore()}
 function sprite(i,x,y,h){if(!i.naturalWidth)return;const w=h*i.naturalWidth/i.naturalHeight;g.drawImage(i,x-w/2,y-h,w,h)}
 function shadow(x,y,r){g.fillStyle='#0005';g.beginPath();g.ellipse(x,y,r,r*.35,0,0,7);g.fill()}
 let moving=false;
@@ -539,7 +567,7 @@ function draw(){const v=view(),d=1;if(cv.width!=(v.w*d|0)||cv.height!=(v.h*d|0))
  for(const k of S.land){const[a,b]=k.split(',').map(Number),n=bm(a,b);if(!n||S.bosses?.[n])continue;g.strokeStyle='#ef4f6b';g.lineWidth=4;g.beginPath();g.ellipse((a+.5)*P*T,(b+.25)*P*T,60,32,0,0,7);g.stroke();g.lineWidth=1;g.fillStyle='#fff';g.textAlign='center';g.fillText(S.lv<10?'Arena: needs level 10':'Arena',(a+.5)*P*T,(b+.25)*P*T+50)}
  g.textAlign='center';g.font='16px Trebuchet MS';for(const[,[a,b]]of plots()){const x=a*P*T,y=b*P*T,s=P*T;g.strokeStyle='#b9a4ff66';g.strokeRect(x+8,y+8,s-16,s-16);g.fillStyle='#fff';g.fillText('Buy land: '+price(landCost()),x+s/2,y+s/2)}
  const list=[{y:S.y,f:hero}];
- for(const n of S.nodes){if(Math.abs(n.x-S.x)>v.w/v.s/2+120||Math.abs(n.y-S.y)>v.h/v.s/2+160)continue;const N=NODES[n.t];list.push({y:n.y,f:()=>{shadow(n.x,n.y+10,n.t=='tree'?28:18);if(n.hp<N.hp){g.fillStyle='#120f1c';g.fillRect(n.x-20,n.y+18,40,5);g.fillStyle='#ffd27a';g.fillRect(n.x-20,n.y+18,40*n.hp/N.hp,5)}sprite(img(n.grow>0?plant(20):N.art[n.v%N.art.length]),n.x+(n.shake>0?Math.sin(tl*60)*4:0),n.y+12,n.grow>0?30:N.h)}})}
+ for(const n of S.nodes){if(Math.abs(n.x-S.x)>v.w/v.s/2+120||Math.abs(n.y-S.y)>v.h/v.s/2+160)continue;const N=NODES[n.t];list.push({y:n.y,f:()=>{shadow(n.x,n.y+10,n.t=='tree'?28:18);if(n.hp<N.hp){g.fillStyle='#120f1c';g.fillRect(n.x-20,n.y+18,40,5);g.fillStyle='#ffd27a';g.fillRect(n.x-20,n.y+18,40*n.hp/N.hp,5)}bugOf(n)?bugDraw(img(N.art[0]),n,bugOf(n),N.h+4):sprite(img(n.grow>0?plant(20):N.art[n.v%N.art.length]),n.x+(n.shake>0?Math.sin(tl*60)*4:0),n.y+12,n.grow>0?30:N.h)}})}
  for(const f of foes)list.push({y:f.y,f:()=>{const i=img(FOES[f.k][0]);if(S.bars!==false&&f.hp<(f.max||foeHP(f.k))){g.fillStyle='#120f1c';g.fillRect(f.x-18,f.y-46,36,5);g.fillStyle='#ef4f6b';g.fillRect(f.x-18,f.y-46,36*f.hp/(f.max||foeHP(f.k)),5)}shadow(f.x,f.y+16,16-(f.z||0)/6);
    if(f.k>1)return sprite(i,f.x,f.y+14+Math.sin(tl*6+f.k)*3,(FOES[f.k][5]||42)*(f.boss?2.2:1));
    const w=Math.sin(tl*6+f.x),[sx,sy]=f.st=='wind'?[1.25,.72]:f.st=='jump'?[.85,1.25]:f.st=='rest'&&f.t>.6?[1.2,.8]:f.idle?[1,1]:[1+.1*w,1-.1*w];
