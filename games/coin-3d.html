@@ -572,7 +572,7 @@ function buildNearLists() {
 function popcount(x) { x = x - ((x >> 1) & 0x55555555); x = (x & 0x33333333) + ((x >> 2) & 0x33333333); return (((x + (x >> 4)) & 0x0f0f0f0f) * 0x01010101) >> 24; }
 
 /* ---------------- coin names ---------------- */
-const NAMES = ["Gold Sun", "Gold Compass", "Gold Open Book", "Gold Paw", "Gold Owl", "Gold Low Crown", "Gold Crown", "Gold Five Stars", "Gold Wheat", "Gold Winged Key", "Gold One", "Gold Two", "Gold Three", "Gold Four", "Gold Five", "Gold Six", "Gold Eight", "Gold Nine", "Gold Ten", "Gold Three Gears", "Silver Crescent", "Silver Compass Needle", "Silver Crossed Arrows", "Silver Wave", "Silver Mountain", "Silver Anchor", "Silver Shield", "Silver Dagger", "Silver Sword", "Silver Feather", "Silver Wolf", "Silver Dragon", "Silver Vortex", "Silver Feather", "Silver Howling Wolf", "Silver Dragon Head", "Silver Castle", "Silver Keep", "Silver Trident", "Silver Scales", "Bronze Square Knot", "Bronze Diamond Knot", "Bronze Trinity Knot", "Bronze Hammer", "Bronze Anvil", "Bronze Gear", "Bronze Cog", "Bronze Oak Leaf", "Bronze Acorn", "Bronze Oak Cluster", "Bronze Leaf and Acorn", "Bronze Acorns", "Bronze Labyrinth", "Bronze Gear", "Bronze Fist", "Bronze Horseshoe", "Bronze Ram", "Bronze Curled Ram", "Bronze Triple Lightning", "Bronze Sunburst", "Copper Helm Wheel", "Copper Fish", "Copper Serpent Dragon", "Copper Compass Star", "Copper Lighthouse", "Copper Wind Rose", "Copper Seven", "Copper Two", "Copper Three", "Copper Four", "Copper Five", "Copper Six", "Copper Fehu Rune", "Copper Wynn Rune", "Copper Alpha", "Copper Omega", "Copper Sigma", "Copper Iron Cross", "Copper Fleur-de-lis", "Copper Tree", "Iron Weave", "Iron Crossed Swords", "Iron Battle Axe", "Iron Spartan Helm", "Iron Fist", "Iron Studded Shield", "Iron Round Shield", "Iron Spiked Ring", "Iron Skull", "Iron Chain", "Iron Raven", "Iron Bear Paw", "Iron Claw Print", "Iron Linked Cross", "Iron Crossed Chains", "Iron Axe Shield", "Iron Tools", "Iron Castle", "Iron Mannaz Rune", "Iron Eihwaz Rune", "Gold Crown", "Gold Star", "Gold Shield", "Gold Lion", "Gold Dragon", "Gold Winged Sword", "Gold Sun", "Gold Eagle", "Gold Skull", "Gold Laurel", "Gold Key", "Gold Tower", "Gold Castle", "Gold Royal Crown", "Gold Column", "Gold Laurel Lily", "Gold Framed Diamond", "Gold Laurel One", "Gold Laurel Five", "Gold Laurel Three", "Silver Crescent", "Silver Sword", "Silver Crossed Axes", "Silver Sword", "Silver Crossed Arrows", "Silver Shield", "Silver Anchor", "Silver Snowflake", "Silver Feather", "Silver Compass Star", "Silver Wind Rose", "Silver Scales", "Silver Eight-point Star", "Silver Wolf", "Silver Horse Head", "Silver Maned Horse", "Silver Ship Compass", "Silver Spiked Burst", "Silver Saw Ring", "Silver Rearing Horse", "Bronze Gear", "Bronze Hammer", "Bronze Anvil", "Bronze Fist", "Bronze Leaf", "Bronze Tree", "Bronze Spiral", "Bronze Trident", "Bronze Wagon Wheel", "Bronze Wheat", "Bronze Crested Helm", "Bronze Knight Helm", "Bronze Anchor", "Bronze Horseshoe", "Bronze Lightning", "Bronze Fleur-de-lis", "Bronze Sun", "Bronze Cog", "Bronze Trident Shield", "Bronze Knot Cross", "Copper Rune", "Copper Trinity Knot", "Copper Bear", "Copper Owl", "Copper Snake", "Copper Raven", "Copper Salmon", "Copper Boar", "Copper Paw", "Copper Loop Knot", "Copper Spiral", "Copper Two", "Copper One", "Copper Claw Marks", "Copper Star Seal", "Copper Ring Knot", "Copper Petal Knot", "Copper Spark", "Copper Laurel Moon", "Copper Spoked Star", "Platinum Bright Star", "Platinum Thin Star", "Platinum Hourglass", "Platinum Rune Ring", "Platinum Wings", "Platinum Griffin", "Platinum Phoenix", "Pale Gold Twin Rings", "Pale Gold Braided Rings", "Platinum Maze", "Platinum Compass Rose", "Pale Gold Rosette", "Pale Gold Lattice Seal", "Platinum Square Maze", "Pale Gold Eye", "Pale Gold Round Maze", "Platinum Hexagram", "Pale Gold Cube Star", "Pale Gold Octagram", "Pale Gold Ship Wheel"];
+const NAMES = ["Gold Frog", "Gold Lute", "Gold Pocket Watch", "Gold Air Balloon", "Gold Windmill", "Gold Wheat", "Gold Honeycomb", "Gold Butterfly", "Gold Seahorse", "Gold Pearl", "Gold Flute", "Gold Theatre Mask", "Gold Twenty Die", "Gold Chess Knight", "Gold Chess Rook", "Gold Megaphone", "Gold Tiara", "Gold Signet Ring", "Gold Quill and Ink", "Gold Treasure Map", "Silver Polar Bear", "Silver Penguin", "Silver Narwhal", "Silver Whale Tail", "Silver Jellyfish", "Silver Turtle", "Silver Starfish", "Silver Conch", "Silver Ice Skate", "Silver Pine Tree", "Silver Igloo", "Silver Sextant", "Silver Ship Wheel", "Silver Lifebuoy", "Silver Harpoon", "Silver Iceberg", "Silver Icicles", "Silver Walrus", "Silver Seagull", "Silver Seagull", "Bronze Goggles", "Bronze Pressure Gauge", "Bronze Winged Gear", "Bronze Locomotive", "Bronze Penny Farthing", "Bronze Old Camera", "Bronze Gramophone", "Bronze Typewriter", "Bronze Safe", "Bronze Knuckle Duster", "Bronze Pistol", "Bronze Pistol", "Bronze Wagon Wheel", "Bronze Stirrup", "Bronze Cowboy Hat", "Bronze Sheriff Star", "Bronze Banjo", "Bronze Harmonica", "Bronze Tumbleweed", "Bronze Rattlesnake", "Copper Crossbow", "Copper Flail", "Copper Halberd", "Copper Battering Ram", "Copper Trebuchet", "Copper Hatchet", "Copper Iron Maiden", "Copper Portcullis", "Copper Pillory", "Copper Guillotine", "Copper Flasks", "Copper Mortar", "Copper Syringe", "Copper Leech", "Copper Plague Doctor", "Copper Gravestone", "Copper Coffin", "Copper Brazier", "Copper Branding Iron", "Copper Spiked Collar", "Iron Flying Saucer", "Iron Alien", "Iron Rocket", "Iron Astronaut Helmet", "Iron Satellite", "Iron Ringed Planet", "Iron Ray Gun", "Iron Light Sword", "Iron Cyber Eye", "Iron Robot Hand", "Iron QR Code", "Iron Radar Dish", "Iron Submarine", "Iron Helicopter", "Iron Tank", "Iron Grenade", "Iron Land Mine", "Iron Target", "Iron Toxic Barrel", "Iron Specimen Pod", "Gold Sun", "Gold Compass Star", "Gold Lion", "Gold Coiled Dragon", "Gold Tree of Life", "Gold Rose", "Gold Winged Bird", "Gold Chalice", "Gold Laurel", "Gold Trident", "Gold Phoenix", "Gold Hourglass", "Gold Crystal", "Gold Castle", "Gold Key", "Gold All-seeing Eye", "Gold Crowned Skull", "Gold Compass", "Gold Moon and Stars", "Gold Demon Mask", "Silver Crescent", "Silver North Star", "Silver Snowflake", "Silver Wave", "Silver Mountain", "Silver Anchor", "Silver Shield and Swords", "Silver Dragon Head", "Silver Feather", "Silver Lightning", "Silver Wolf", "Silver Raven", "Silver Octopus", "Silver Tower", "Silver Yin Yang", "Silver Whirlpool", "Silver Hourglass", "Silver Cross", "Silver Gear", "Silver Biohazard", "Bronze Square Maze", "Bronze Celtic Knot", "Bronze Spade", "Bronze Club", "Bronze Heart", "Bronze Diamond", "Bronze Eight-point Star", "Bronze Eight-point Star", "Bronze Scorpion", "Bronze Beetle", "Bronze Tree of Life", "Bronze Paw", "Bronze Dragon Head", "Bronze Griffin", "Bronze Castle", "Bronze Spartan Helm", "Bronze Fox", "Bronze Mask", "Bronze Jester", "Bronze Burning Skull", "Copper Padlock", "Copper Crossed Chains", "Copper Broken Heart", "Copper Crown", "Copper Sword", "Copper Blood Drop", "Copper Eye", "Copper Compass Star", "Copper Snarling Wolf", "Copper Devil Head", "Iron Radiation", "Iron Black Vortex", "Iron Cube", "Iron Microchip", "Iron Blue Crystal", "Iron Horned Beast", "Iron Ringed Planet", "Iron Pixel Invader", "Iron Hooded Skull", "Iron Pixel Heart", "Iron Leaf Sprig", "Iron Potion", "Iron Howling Beast", "Iron Weeping Eye", "Iron Chain Link", "Iron Serpent Dragon", "Iron Cracked Web", "Iron Ruined Tower", "Iron Crosshair", "Iron Purple Portal", "Iron Frost Flake", "Iron Horned Skull", "Iron Star Shield", "Iron Winged Skull", "Iron Flame", "Iron Swirl", "Iron Trident", "Iron Mountain", "Iron Pentagram", "Iron Wolf Head"];
 function coinName(id) { return NAMES[id]; }
 
 /* ---------------- three scene ---------------- */
@@ -603,12 +603,12 @@ function initScene() {
   camera.lookAt(0, 1, 0);
 
   // lights
-  const hemi = new THREE.HemisphereLight(0xfff1cf, 0x1a2a22, 1.15);
+  const hemi = new THREE.HemisphereLight(0xffdca8, 0x2e1c10, 1.15);
   scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xffe2a8, 2.2);
+  const key = new THREE.DirectionalLight(0xffc474, 2.4);
   key.position.set(6, 12, 7);
   scene.add(key);
-  const fill = new THREE.DirectionalLight(0x8fb8ff, 0.7);
+  const fill = new THREE.DirectionalLight(0xffc7a0, 0.5);
   fill.position.set(-8, 5, -6);
   scene.add(fill);
   const rim = new THREE.DirectionalLight(0xffb070, 0.6);
@@ -617,7 +617,7 @@ function initScene() {
 
   // ground / table
   const groundGeo = new THREE.CircleGeometry(26, 48);
-  const groundMat = new THREE.MeshStandardMaterial({ color: 0x16241e, roughness: 0.95, metalness: 0.05 });
+  const groundMat = new THREE.MeshStandardMaterial({ color: 0x2b1d12, roughness: 0.95, metalness: 0.05 });
   const ground = new THREE.Mesh(groundGeo, groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.02;
@@ -1555,6 +1555,138 @@ function resize() {
 }
 
 /* ---------------- boot ---------------- */
+/* ---------------- extras: album, riddle, sweep, chest, warm light ---------------- */
+const metalOf = id => coinName(id).match(/^(Pale Gold|\w+)/)[1];
+const symbolOf = id => coinName(id).slice(metalOf(id).length + 1);
+const KINDS = [['a living creature', /Frog|Butterfly|Seahorse|Bear|Penguin|Narwhal|Whale|Jellyfish|Turtle|Starfish|Walrus|Seagull|Rattlesnake|Leech|Alien|Lion|Dragon|Bird|Phoenix|Wolf|Raven|Octopus|Scorpion|Beetle|Paw|Griffin|Fox|Beast|Head$/], ['a weapon or device of war', /Pistol|Duster|Crossbow|Flail|Halberd|Ram$|Trebuchet|Hatchet|Maiden|Guillotine|Ray Gun|Sword|Tank|Grenade|Mine|Submarine|Helicopter|Shield|Trident|Harpoon/], ['something from sky or nature', /Sun|Star|Moon|Crescent|Snow|Frost|Wave|Mountain|Lightning|Ice|Tree|Rose|Wheat|Leaf|Flame|Planet|Vortex|Whirlpool|Swirl|Pearl|Conch|Honey|Tumble/], ['an instrument, toy or show item', /Lute|Flute|Banjo|Harmonica|Gramophone|Die|Chess|Mask|Jester|Balloon|Megaphone|Spade|Club|Heart|Diamond|Pixel/]];
+const riddleOf = id => {
+  const s = symbolOf(id), kind = (KINDS.find(k => k[1].test(s)) || ['an object or symbol'])[0];
+  return `${metalOf(id)} · ${kind}: ` + s.split(' ').map(w => w[0] + ' _'.repeat(w.length - 1)).join(' / ');
+};
+let riddle = false, sweep = false, chest, sparks, album = new Set();
+const banned = new Set(), flyers = [], CHEST = new THREE.Vector3(0, 0.9, -6.5);
+try { album = new Set(JSON.parse(localStorage.getItem('coinAlbum2') || '[]')); } catch (e) {}
+const tools = document.getElementById('tools');
+tools.style.flexWrap = 'wrap';
+const addButton = (label, fn) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn'; b.textContent = label; b.onclick = () => fn(b);
+  tools.append(b); return b;
+};
+const overlay = () => {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;z-index:100;background:#1a120af2;color:#f6e7c8;overflow:auto;padding:16px;text-align:center';
+  document.body.append(d); return d;
+};
+function popup(title, build) {
+  const was = state.paused; state.paused = true; endHand();
+  const d = overlay(), close = () => { d.remove(); state.paused = was; state.lastTick = performance.now(); };
+  d.innerHTML = `<h2>${title}</h2>`;
+  const x = document.createElement('button'); x.className = 'btn'; x.textContent = 'Close'; x.onclick = close;
+  d.append(x); build(d, close);
+}
+addButton('📖 Album', () => popup(`Album ${album.size}/200`, d => {
+  const g = document.createElement('div');
+  g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px;margin-top:14px;font-size:10px';
+  ATLAS.cells.forEach((c, i) => {
+    const f = document.createElement('figure'), k = document.createElement('canvas');
+    f.style.margin = 0; k.width = k.height = 96; k.style.cssText = 'width:64px;border-radius:50%';
+    k.getContext('2d').drawImage(c.img, c.sx + c.sw * 0.1, c.sy + c.sh * 0.1, c.sw * 0.8, c.sh * 0.8, 0, 0, 96, 96);
+    if (!album.has(i)) k.style.filter = 'brightness(0) invert(.35)';
+    f.append(k, document.createElement('br'), album.has(i) ? coinName(i) : '???'); g.append(f);
+  });
+  d.append(g);
+}));
+addButton('❓ Riddle', b => { riddle = !riddle; b.setAttribute('aria-pressed', riddle); updateLedger(); });
+const sweepBtn = addButton('🧹 Sweep', () => {
+  if (!sweep || !state.running || state.paused || state.over) return;
+  const keep = metalOf(state.targetId);
+  const metals = [...new Set(state.coins.filter(c => !c.found).map(c => metalOf(c.id)))].filter(m => m !== keep);
+  popup('Sweep away which metal?', (d, close) => metals.forEach(m => {
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = m; b.style.margin = '8px';
+    b.onclick = () => {
+      close(); banned.add(m); setSweep(false); Sound.hint();
+      for (const c of state.coins) if (!c.found && metalOf(c.id) === m) {
+        c.found = true; c.mesh.visible = false;
+        if (c.body) { world.removeRigidBody(c.body); c.body = null; thawAround(c.x, c.y + 0.04, c.z, 0.4); }
+      }
+    };
+    d.append(document.createElement('br'), b);
+  }));
+});
+function setSweep(on) { sweep = on; sweepBtn.style.display = on ? '' : 'none'; }
+setSweep(false);
+const baseDrop = dropCoin, baseReset = resetState, baseCorrect = onCorrect, baseLedger = updateLedger, baseScene = initScene;
+dropCoin = (id, ...a) => { if (!banned.has(metalOf(id))) baseDrop(id, ...a); };
+resetState = mode => { banned.clear(); flyers.length = 0; setSweep(false); baseReset(mode); };
+updateLedger = () => {
+  baseLedger();
+  if (!riddle || state.targetId < 0) return;
+  el.targetImg.src = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='19' fill='%23c89b3c'/><text x='20' y='29' font-size='26' text-anchor='middle'>?</text></svg>";
+  el.targetName.textContent = riddleOf(state.targetId);
+};
+onCorrect = coin => {
+  if (coin.found) return;
+  const m = coin.mesh, from = m.position.clone();
+  for (let i = 0; i < 200; i++) if (coinName(i) === coinName(coin.id)) album.add(i);
+  try { localStorage.setItem('coinAlbum2', JSON.stringify([...album])); } catch (e) {}
+  baseCorrect(coin);
+  m.userData.anim = null;
+  flyers.push({ m, from, t: 0 });
+  if (state.streak % 15 === 0 && !sweep) { setSweep(true); announce('Sweep tool earned.'); }
+};
+function buildChest() {
+  chest = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x7a4a22, roughness: 0.8 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd9a531, roughness: 0.35, metalness: 0.6 });
+  const box = (w, h, d, x, y, z, mat, rx = 0) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    b.position.set(x, y, z); b.rotation.x = rx; chest.add(b);
+  };
+  box(2.2, 0.15, 1.3, 0, 0.08, 0, wood);
+  for (const z of [-0.6, 0.6]) box(2.2, 0.8, 0.12, 0, 0.5, z, wood);
+  for (const x of [-1.05, 1.05]) box(0.12, 0.8, 1.3, x, 0.5, 0, wood);
+  for (const x of [-0.7, 0.7]) box(0.16, 0.86, 1.36, x, 0.48, 0, gold);
+  box(1.9, 0.1, 1.05, 0, 0.55, 0, gold);
+  box(2.2, 0.16, 1.3, 0, 1.4, -1.0, wood, -1.9);
+  box(0.3, 0.3, 0.08, 0, 0.7, 0.68, gold);
+  chest.position.set(CHEST.x, GROUND, CHEST.z); scene.add(chest);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(120), 3));
+  sparks = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffe28a, size: 0.18, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sparks.visible = false; sparks.frustumCulled = false; sparks.userData = { life: 0, v: [] }; scene.add(sparks);
+}
+function burst() {
+  const p = sparks.geometry.attributes.position, u = sparks.userData;
+  u.life = 0.9; sparks.visible = true;
+  for (let i = 0; i < 40; i++) {
+    p.setXYZ(i, CHEST.x, CHEST.y, CHEST.z);
+    u.v[i] = [(Math.random() - 0.5) * 4, 1 + Math.random() * 4, (Math.random() - 0.5) * 3];
+  }
+}
+let last = performance.now();
+function extraTick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  for (let i = flyers.length - 1; i >= 0; i--) {
+    const f = flyers[i];
+    f.t += dt / 0.8;
+    const k = Math.min(1, f.t);
+    f.m.position.lerpVectors(f.from, CHEST, k); f.m.position.y += Math.sin(k * Math.PI) * 4;
+    f.m.rotation.x += dt * 12;
+    f.m.scale.setScalar(1 + Math.sin(k * Math.PI) * 1.2);
+    if (k === 1) { f.m.visible = false; flyers.splice(i, 1); burst(); }
+  }
+  if (sparks && sparks.visible) {
+    const p = sparks.geometry.attributes.position, u = sparks.userData;
+    u.v.forEach((v, i) => { v[1] -= 8 * dt; p.setXYZ(i, p.getX(i) + v[0] * dt, p.getY(i) + v[1] * dt, p.getZ(i) + v[2] * dt); });
+    p.needsUpdate = true;
+    u.life -= dt; sparks.material.opacity = Math.max(0, u.life);
+    if (u.life <= 0) sparks.visible = false;
+  }
+  requestAnimationFrame(extraTick);
+}
+initScene = () => { baseScene(); buildChest(); requestAnimationFrame(extraTick); };
+
 async function boot() {
   // build atlas + near lists
   await findSheets();
