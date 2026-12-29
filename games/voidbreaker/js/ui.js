@@ -360,7 +360,7 @@ VB.UI = (function () {
       let copied = false;
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(code);
+          navigator.clipboard.writeText(code).catch(() => {}); // blocked by the browser: the code stays visible to copy by hand
           copied = true;
         } else {
           const ta = document.createElement('textarea');
