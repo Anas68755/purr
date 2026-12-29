@@ -220,6 +220,8 @@ button:focus-visible{outline:3px solid var(--gold-2);outline-offset:2px}
 #boardWrap{position:relative}
 canvas{touch-action:none}
 </style>
+<style>.target-name.riddle{white-space:normal;display:block;overflow:visible;text-overflow:clip;-webkit-line-clamp:unset;line-clamp:unset;font-size:14px}
+html[lang="ar"] div>span:has(+b){white-space:nowrap;margin-right:8px}</style>
 </head>
 <body>
 <div id="app">
@@ -322,6 +324,8 @@ canvas{touch-action:none}
   </div>
 </div>
 
+<script src="_shared/lang.js"></script>
+<script src="coin-3d.i18n.js"></script>
 <script type="module">
 /* Rare Coin 3D — single file game.
    Coin atlases: coins_a.webp (ids 0-99), coins_b.webp (ids 100-199), 10x10 grid each.
@@ -1561,7 +1565,7 @@ const symbolOf = id => coinName(id).slice(metalOf(id).length + 1);
 const KINDS = [['a living creature', /Frog|Butterfly|Seahorse|Bear|Penguin|Narwhal|Whale|Jellyfish|Turtle|Starfish|Walrus|Seagull|Rattlesnake|Leech|Alien|Lion|Dragon|Bird|Phoenix|Wolf|Raven|Octopus|Scorpion|Beetle|Paw|Griffin|Fox|Beast|Head$/], ['a weapon or device of war', /Pistol|Duster|Crossbow|Flail|Halberd|Ram$|Trebuchet|Hatchet|Maiden|Guillotine|Ray Gun|Sword|Tank|Grenade|Mine|Submarine|Helicopter|Shield|Trident|Harpoon/], ['something from sky or nature', /Sun|Star|Moon|Crescent|Snow|Frost|Wave|Mountain|Lightning|Ice|Tree|Rose|Wheat|Leaf|Flame|Planet|Vortex|Whirlpool|Swirl|Pearl|Conch|Honey|Tumble/], ['an instrument, toy or show item', /Lute|Flute|Banjo|Harmonica|Gramophone|Die|Chess|Mask|Jester|Balloon|Megaphone|Spade|Club|Heart|Diamond|Pixel/]];
 const riddleOf = id => {
   const s = symbolOf(id), kind = (KINDS.find(k => k[1].test(s)) || ['an object or symbol'])[0];
-  return `${metalOf(id)} · ${kind}: ` + s.split(' ').map(w => w[0] + ' _'.repeat(w.length - 1)).join(' / ');
+  return `${metalOf(id)} · ${kind}: ` + (window.purr && purr.lang === 'ar' ? purr.t(coinName(id)).replace(/ \(.*\)$/, '') : s).split(' ').map(w => { const n = w.length > 3 && w.startsWith('ال') ? 3 : 1; return w.slice(0, n) + ' _'.repeat(w.length - n); }).join(' / ');
 };
 let riddle = false, sweep = false, chest, sparks, album = new Set();
 const banned = new Set(), flyers = [], CHEST = new THREE.Vector3(0, 0.9, -6.5);
@@ -1621,9 +1625,11 @@ dropCoin = (id, ...a) => { if (!banned.has(metalOf(id))) baseDrop(id, ...a); };
 resetState = mode => { banned.clear(); flyers.length = 0; setSweep(false); baseReset(mode); };
 updateLedger = () => {
   baseLedger();
+  el.targetName.classList.remove('riddle');
   if (!riddle || state.targetId < 0) return;
   el.targetImg.src = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='19' fill='%23c89b3c'/><text x='20' y='29' font-size='26' text-anchor='middle'>?</text></svg>";
   el.targetName.textContent = riddleOf(state.targetId);
+  el.targetName.classList.add('riddle');
 };
 onCorrect = coin => {
   if (coin.found) return;
